@@ -19,11 +19,11 @@ const T = {
     classes: ["Arch", "Loop", "Whorl"],
     ring: "DEVICE VERIFIED · NO PERSONAL DATA · ",
     lead: {
-      you: "The tracker has found you.\nCombine the four settings below and get away.",
-      other: "It now thinks you are a different device.\nBut you stand out, so it will find you again.",
+      you: "The tracker has found you.\nTurn the four dials and get away.",
+      other: "It now thinks you are another device.\nBut you overdid it, and you stand out.",
       lost: "You got away.\nTo the tracker you look like any other device.",
     },
-    status: { you: "found you", other: "a different device (stands out)", lost: "lost you" },
+    status: { you: "found you", other: "another device", lost: "lost you" },
     tags: { maths: "calculation habit", hw: "machine habit", speed: "speed", odd: "suspicious" },
     ev: {
       hw: "Same GPU and sound habits as before.",
@@ -42,6 +42,11 @@ const T = {
       ["Machine", "GPU and sound habits", ["as is", "shake", "hide"]],
     ],
     win: "Your seal no longer points to you.",
+    leadMade: "This is your device's seal.\nNo name, no face, yet it tells your device apart.",
+    chase: "Call the tracker",
+    why: { you: "Something still shows.", other: "A dial is turned too far.", lost: "The right setting is decided by each device's own rounding error." },
+    verdict: { bare: "shows", ok: "just right", odd: "too much" },
+    dials: [["Maths", "swap for exact maths"], ["Noise", "wobble the answers"], ["Clock", "blur the timing"], ["Machine", "mask GPU and sound"]],
     tracker: "Tracker", locked: "locked on you", lost: "lost you",
     about: "1 ULP",
     aboutBody: [
@@ -64,11 +69,11 @@ const T = {
     classes: ["弓状紋", "蹄状紋", "渦状紋"],
     ring: "DEVICE VERIFIED · NO PERSONAL DATA · ",
     lead: {
-      you: "追跡者に見つかりました。\n下の4つを組み合わせて、逃げきってください。",
-      other: "別の端末だと思わせました。\nでも目立つので、またすぐ見つかります。",
+      you: "追跡者に見つかりました。\n4つのダイアルを回して、逃げきってください。",
+      other: "別の端末だと思わせました。\nでも、やりすぎて目立っています。",
       lost: "逃げきりました。\n追跡者には、どこにでもある端末に見えています。",
     },
-    status: { you: "あなたを特定", other: "別の端末と判断(目立つ)", lost: "見失った" },
+    status: { you: "あなたを特定", other: "別の端末と判断", lost: "見失った" },
     tags: { maths: "計算のくせ", hw: "機械のくせ", speed: "速さ", odd: "あやしい" },
     ev: {
       hw: "GPUと音のくせが、さっきと同じ。",
@@ -87,6 +92,11 @@ const T = {
       ["機械のくせ", "GPUと音の処理のくせ", ["そのまま", "ゆらす", "隠す"]],
     ],
     win: "あなたの印は、もうあなたを指していません。",
+    leadMade: "これがあなたの端末の印です。\n名前も顔もないのに、端末を見分けられます。",
+    chase: "追跡者を呼ぶ",
+    why: { you: "まだ見えているところがあります。", other: "回しすぎたダイアルがあります。", lost: "ちょうどいい値は、端末ごとの丸め誤差で決まります。" },
+    verdict: { bare: "ばれる", ok: "ちょうど", odd: "やりすぎ" },
+    dials: [["計算", "正確な計算に置きかえる"], ["ノイズ", "答えをわざとゆらす"], ["時計", "時間を粗く測らせる"], ["機械", "GPUと音のくせを消す"]],
     tracker: "追跡者", locked: "あなたを捕捉中", lost: "見失った",
     about: "1 ULP",
     aboutBody: [
@@ -540,17 +550,14 @@ function showBits(s) {
 
 const notesOf = (seqs) => seqs.map((q, i) => (q.k >= 0 ? { i, text: `${String(i + 1).padStart(2, "0")} ${q.name}` } : null)).filter(Boolean);
 
-// ------------------------------------------------------------------ one continuous piece: the seal forms, the tracker locks on, you try to slip away
+// ------------------------------------------------------------------ one continuous piece: the seal forms, then you call the tracker and turn four dials to slip away
 let state = { phase: "idle", seqs: null, sig: null, print: null, mem: null, t0: 0, raf: 0, f: 0 };
 const DUR = 7000, RING = 900;
-// the four settings, each with levels: tactics real browsers use against fingerprinting
-const PARAMS = [
-  { key: "maths", n: 3 },
-  { key: "noise", n: 4, p: [0, 0.15, 0.4, 0.85] },
-  { key: "clock", n: 4, res: [0.005, 0.1, 1, 100] },
-  { key: "hw", n: 3 },
-];
-const dis = { maths: 0, noise: 0, clock: 0, hw: 0, now: null, obs: null, timer: 0, raf: 0, pos: { s: 1.2 } };
+// phases: idle → run (the seal forms) → made (it is yours; you decide when to go on) → chase (the tracker is on you)
+
+// the four dials: real anti-fingerprinting tactics, each 0–100
+const DIALS = ["maths", "noise", "clock", "hw"];
+const dis = { maths: 0, noise: 0, clock: 0, hw: 0, now: null, win: null, raf: 0, busy: 0 };
 
 async function prepare() {
   const seqs = runSequences(FUNCS.map(([name]) => Math[name]));
@@ -570,92 +577,119 @@ function frame(now) {
   const branchedNow = seqs.filter((s) => s.k >= 0 && s.k <= upto).length;
   const total = Math.max(1, seqs.filter((s) => s.k >= 0).length);
   const grow = Math.min(1, 0.15 * f + 0.85 * (branchedNow / total) * f + (f >= 1 ? 1 : 0));
-  drawPrint("print", print, grow, t > DUR ? (t - DUR) / RING : 0, sig, "--seal", notesOf(seqs.map((q) => (q.k <= upto ? q : { ...q, k: -1 }))));
+  drawPrint("print", print, grow, t > DUR ? (t - DUR) / RING : 0, sig);
   if (t < DUR + RING) state.raf = requestAnimationFrame(frame);
-  else lockOn();
+  else { state.phase = "made"; paint(); }
 }
 
 async function start() {
   cancelAnimationFrame(state.raf);
   state.phase = "run";
   paint();
-  $("go").disabled = true;
   if (!state.seqs) Object.assign(state, await prepare());
   state.t0 = performance.now();
   state.raf = requestAnimationFrame(frame);
-  if (!dis.raf) dis.raf = requestAnimationFrame(reticle);
 }
 
-// the seal is finished: the tracker has it, and the switches appear right under it
-function lockOn() {
-  state.phase = "done";
-  $("go").disabled = false;
-  paint();
-  compute();
+// where each dial has to sit is decided by this device's own rounding errors and speed, so every device has its own answer
+function windows() {
+  const { seqs, mem, sig } = state;
+  const ks = seqs.map((q) => (q.k < 0 ? 0 : q.k + 1));
+  const errs = mem.dist.map((d) => d.length);
+  const span = (x) => 18 + (((x % 997) + 997) % 997) / 997 * 64; // 18–82
+  const ns = mem.ns.reduce((a, b) => a + b, 0) / mem.ns.length;
+  return {
+    maths: span(errs.reduce((a, e, i) => a + e * (i + 3) * 31, 0) + ks.reduce((a, k) => a + k, 0)),
+    noise: span(seqs.reduce((a, q, i) => a + (q.gap || 0) * 53 + (q.dir > 0 ? 17 : 5) * (i + 1), 0)),
+    clock: span(Math.round(Math.log10(Math.max(1e-7, ns)) * 10) * 137 + (sig.h1 % 97)),
+    hw: span((sig.h2 >>> 0) % 9973),
+  };
 }
+const WIDTH = 9; // ± around the centre
+
+// what the tracker sees for one dial: still visible (bare), hidden (ok), or overdone and conspicuous (odd)
+const judge = (v, c) => (v < c - WIDTH ? "bare" : v > c + WIDTH ? "odd" : "ok");
 
 function compute() {
-  const p = PARAMS[1].p[dis.noise];
-  const fns = FUNCS.map(([name]) => noisy(dis.maths === 2 ? ideal[name] : dis.maths === 1 ? ALT[name] : Math[name], p));
+  const W = dis.win, order = state.mem.dist.map((d, i) => [d.length, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => x[1]);
+  // calculation: swap this device's functions for exact ones, the most error-prone first
+  const swap = new Set(order.slice(0, Math.round((dis.maths / 100) * 12)));
+  const p = (dis.noise / 100) * 0.6;
+  const fns = FUNCS.map(([name], i) => noisy(swap.has(i) ? ideal[name] : Math[name], p));
   const seqs = runSequences(fns);
-  const hwT = dis.hw === 2 ? "hidden" : dis.hw === 1 ? `${state.gpu}~${Math.random()}` : state.gpu;
-  const sig = sigOf(seqs, hwT, dis.hw === 2 ? "hidden" : state.aud);
-  dis.now = { seqs, sig, print: makePrint(sig, seqs) };
-  dis.obs = observe(state.mem, { fns, maths: dis.maths, hw: dis.hw, res: PARAMS[2].res[dis.clock] });
+  const hwT = `${state.gpu}|${Math.round(dis.hw / 12)}`;
+  const sig = sigOf(seqs, hwT, `${state.aud}|${Math.round(dis.hw / 12)}`);
+  const verdict = Object.fromEntries(DIALS.map((k) => [k, judge(dis[k], W[k])]));
+  const vals = Object.values(verdict);
+  const status = vals.includes("bare") ? "you" : vals.includes("odd") ? "other" : "lost";
+  dis.now = { seqs, sig, print: makePrint(sig, seqs), verdict, status };
   paintPlay();
+  reticle();
 }
-// noise is fresh on every call, so a noisy device never sits still
-setInterval(() => { if (state.phase === "done" && (dis.noise || dis.hw === 1) && !document.hidden) compute(); }, 1600);
+// drags call this many times a second; draw at most once per frame
+const schedule = () => { if (dis.busy) return; dis.busy = requestAnimationFrame(() => { dis.busy = 0; compute(); }); };
+setInterval(() => { if (state.phase === "chase" && dis.noise > 0 && !document.hidden) compute(); }, 1600);
+
+// a dial in SVG: a 270° track, the setting filled in, and a pointer
+function dialSvg(v, mark) {
+  const a0 = -225, a = a0 + (v / 100) * 270, R = 26, C = 32;
+  const P = (deg, r = R) => [C + Math.cos((deg * Math.PI) / 180) * r, C + Math.sin((deg * Math.PI) / 180) * r];
+  const arc = (from, to) => { const [x0, y0] = P(from), [x1, y1] = P(to); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${to - from > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+  let ticks = "";
+  for (let i = 0; i <= 10; i++) { const d = a0 + i * 27, [x0, y0] = P(d, 29), [x1, y1] = P(d, i % 5 ? 31 : 32.5); ticks += `<line x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`; }
+  const [px, py] = P(a, 17), [qx, qy] = P(a, 7);
+  return `<svg viewBox="-2 -2 68 68" aria-hidden="true"><g class="tk">${ticks}</g><path class="tr" d="${arc(a0, 45)}"/>` +
+    (v > 0.5 ? `<path class="fl ${mark}" d="${arc(a0, a)}"/>` : "") +
+    `<circle class="kn" cx="${C}" cy="${C}" r="20"/><line class="pt" x1="${qx.toFixed(2)}" y1="${qy.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}"/></svg>`;
+}
 
 function paintPlay() {
-  const t = T[lang], now = dis.now, o = dis.obs;
+  const t = T[lang], now = dis.now;
   if (!now) return;
   drawPrint("print", now.print, 1, 1, now.sig);
   drawBranch(now.seqs, N - 1);
-  const first = now.seqs.filter((s) => s.k >= 0);
-  $("stat").textContent = t.stat(first.length, now.seqs.length);
+  $("stat").textContent = t.stat(now.seqs.filter((s) => s.k >= 0).length, now.seqs.length);
   $("tLab").textContent = t.tracker;
-  $("tState").textContent = t.status[o.status];
-  $("tVal").textContent = o.status === "you" ? state.sig.code : o.status === "other" ? now.sig.code : "------";
-  $("track").dataset.status = o.status;
-  const kinds = new Set(o.clues.map((x) => x.k));
-  $("tags").innerHTML = Object.entries(t.tags).map(([k, v]) => `<li class="${kinds.has(k) ? "on" : ""}">${v}</li>`).join("");
-  $("why").textContent = o.status === "lost" ? t.win : o.clues[0].t;
-  $("why").classList.toggle("won", o.status === "lost");
-  $("lead").textContent = t.lead[o.status];
-  $("params").innerHTML = PARAMS.map((q, r) =>
-    `<div class="prow"><span class="pl">${t.params[r][0]}<small>${t.params[r][1]}</small></span><div class="seg" role="radiogroup" aria-label="${t.params[r][0]}">` +
-    t.params[r][2].map((o2, i) => `<button type="button" role="radio" aria-checked="${dis[q.key] === i}" data-k="${q.key}" data-i="${i}">${o2}</button>`).join("") + "</div></div>").join("");
+  $("tState").textContent = t.status[now.status];
+  $("tVal").textContent = now.status === "you" ? state.sig.code : now.status === "other" ? now.sig.code : "------";
+  $("track").dataset.status = now.status;
+  $("why").textContent = t.why[now.status];
+  $("lead").textContent = t.lead[now.status];
+  DIALS.forEach((k, i) => {
+    const el = $(`dial-${k}`), v = now.verdict[k];
+    el.setAttribute("aria-valuenow", String(dis[k]));
+    el.setAttribute("aria-valuetext", `${dis[k]} · ${t.verdict[v]}`);
+    el.querySelector(".kv").innerHTML = dialSvg(dis[k], v);
+    el.querySelector(".dl").textContent = t.dials[i][0];
+    el.querySelector(".dd").textContent = t.dials[i][1];
+    const st = el.querySelector(".ds"); st.textContent = t.verdict[v]; st.dataset.v = v;
+  });
 }
 
-// the tracker's reticle: it closes in while the seal forms, then holds still on whatever ID it believes it sees
-function reticle(now) {
+// the tracker's frame: white, still; it sits on whatever ID it believes it sees
+function reticle() {
   const cv = $("reticle");
-  if (state.phase === "idle") { dis.raf = 0; fit(cv); return; }
   const { g, w, h } = fit(cv);
-  const run = state.phase === "run", st = run ? "run" : dis.obs ? dis.obs.status : "you";
-  const S = Math.min(w, h) * 0.98, P = dis.pos;
-  const ts = run ? 1.25 - 0.25 * state.f : 1;
-  P.s += (ts - P.s) * 0.08;
-  const cx = w / 2, cy = h / 2, r = Math.min((S / 2) * P.s, w / 2 - 2, h / 2 - 14), L = r * 0.28;
   g.clearRect(0, 0, w, h);
-  if (st !== "lost") {
-    g.strokeStyle = g.fillStyle = st === "other" ? css("--ink") : css("--red");
-    g.globalAlpha = run ? 0.4 + 0.5 * state.f : 0.95;
-    g.lineWidth = 1.2; g.setLineDash(st === "other" ? [4, 3] : []);
-    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      g.beginPath(); g.moveTo(cx + sx * r, cy + sy * (r - L)); g.lineTo(cx + sx * r, cy + sy * r); g.lineTo(cx + sx * (r - L), cy + sy * r); g.stroke();
-    }
-    g.setLineDash([]);
-    g.font = `400 10px ${MONO}`; g.textAlign = "left"; g.textBaseline = "bottom";
-    const label = run ? `SCANNING ${Math.round(state.f * 100)}%` : st === "you" ? `MATCH ${state.sig.code}` : `NEW ID ${dis.now.sig.code}`;
-    g.fillText(label, cx - r, cy - r - 4);
-    g.globalAlpha = 1;
-  } else {
-    g.fillStyle = css("--mute"); g.font = `400 10px ${MONO}`; g.textAlign = "center"; g.textBaseline = "top";
-    g.fillText("NO MATCH", cx, 4);
+  if (state.phase !== "chase" || !dis.now) return;
+  const st = dis.now.status, S = Math.min(w, h), cx = w / 2, cy = h / 2, r = Math.min(S / 2, w / 2 - 2, h / 2 - 14), L = r * 0.22;
+  g.strokeStyle = g.fillStyle = css("--ink"); g.lineWidth = 1.2;
+  g.font = `400 10px ${MONO}`; g.textBaseline = "bottom"; g.textAlign = "left";
+  if (st === "lost") { g.globalAlpha = 0.6; g.textAlign = "center"; g.fillText("NO MATCH", cx, cy - r - 4); g.globalAlpha = 1; return; }
+  g.setLineDash(st === "other" ? [4, 3] : []);
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    g.beginPath(); g.moveTo(cx + sx * r, cy + sy * (r - L)); g.lineTo(cx + sx * r, cy + sy * r); g.lineTo(cx + sx * (r - L), cy + sy * r); g.stroke();
   }
-  dis.raf = requestAnimationFrame(reticle);
+  g.setLineDash([]);
+  g.fillText(st === "you" ? `MATCH ${state.sig.code}` : `NEW ID ${dis.now.sig.code}`, cx - r, cy - r - 4);
+}
+
+function chase() {
+  state.phase = "chase";
+  dis.win = windows();
+  DIALS.forEach((k) => (dis[k] = 0));
+  paint();
+  compute();
 }
 
 function openSheet() {
@@ -666,7 +700,6 @@ function openSheet() {
   $("how").hidden = false;
   $("howClose").focus();
 }
-
 
 // ------------------------------------------------------------------ keep your seal: a still image, drawn on this device
 function saveSeal() {
@@ -700,33 +733,56 @@ function saveSeal() {
 
 // ------------------------------------------------------------------ paint
 function paint() {
-  const t = T[lang];
+  const t = T[lang], ph = state.phase;
   document.documentElement.lang = lang;
   $("sub").textContent = t.sub;
   $("lang").textContent = t.lang;
   $("howBtn").textContent = t.how;
-  $("stage").dataset.phase = state.phase;
-  $("play").hidden = state.phase !== "done";
-  $("save").hidden = state.phase !== "done";
-  if (state.phase === "idle") {
-    $("lead").textContent = t.lead0; $("stat").textContent = "";
-    $("go").textContent = t.start;
+  $("stage").dataset.phase = ph;
+  $("play").hidden = ph !== "chase";
+  $("save").hidden = ph !== "made" && ph !== "chase";
+  $("save").textContent = t.save;
+  if (ph === "idle") {
+    $("lead").textContent = t.lead0; $("stat").textContent = ""; $("go").textContent = t.start;
     drawPrint("print", { lines: [], cls: 0 }, 0, 0, { code: "" });
     drawBranch(FUNCS.map(([name]) => ({ name, k: -1, ya: new Float32Array(N), yb: new Float32Array(N) })), 0);
-  } else if (state.phase === "run") {
+  } else if (ph === "run") {
     $("lead").textContent = t.leadRun; $("stat").textContent = ""; $("go").textContent = t.start;
+  } else if (ph === "made") {
+    const { seqs, print, sig } = state;
+    $("lead").textContent = t.leadMade;
+    $("stat").textContent = `${t.classes[print.cls]} · ${sig.code} · ` + t.stat(seqs.filter((s) => s.k >= 0).length, seqs.length);
+    $("go").textContent = t.chase;
+    drawBranch(seqs, N - 1);
+    drawPrint("print", print, 1, 1, sig);
   } else {
     $("go").textContent = t.reset;
-    $("save").textContent = t.save;
     paintPlay();
   }
+  reticle();
 }
 
 $("go").addEventListener("click", () => {
-  if (state.phase === "done") { PARAMS.forEach((q) => (dis[q.key] = 0)); compute(); return; }
-  if (state.phase === "idle") start();
+  const ph = state.phase;
+  if (ph === "idle") start();
+  else if (ph === "made") chase();
+  else if (ph === "chase") { DIALS.forEach((k) => (dis[k] = 0)); compute(); reticle(); }
 });
-$("params").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; dis[b.dataset.k] = +b.dataset.i; compute(); });
+// dials: drag up/right to turn up, down/left to turn down; arrow keys and the wheel work too
+DIALS.forEach((k) => {
+  const el = $(`dial-${k}`);
+  let drag = null;
+  const set = (v) => { const nv = Math.max(0, Math.min(100, Math.round(v))); if (nv !== dis[k]) { dis[k] = nv; schedule(); } };
+  el.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, v: dis[k] }; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+  el.addEventListener("pointermove", (e) => { if (drag) set(drag.v + ((e.clientX - drag.x) - (e.clientY - drag.y)) * 0.45); });
+  const end = () => { drag = null; };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  el.addEventListener("keydown", (e) => {
+    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key];
+    if (d) { set(dis[k] + d); e.preventDefault(); }
+  });
+  el.addEventListener("wheel", (e) => { set(dis[k] - Math.sign(e.deltaY)); e.preventDefault(); }, { passive: false });
+});
 $("howBtn").addEventListener("click", openSheet);
 $("save").addEventListener("click", saveSeal);
 $("howClose").addEventListener("click", () => { $("how").hidden = true; });
@@ -734,10 +790,10 @@ $("how").addEventListener("click", (e) => { if (e.target.id === "how") $("how").
 addEventListener("keydown", (e) => { if (e.key === "Escape") $("how").hidden = true; });
 $("lang").addEventListener("click", () => {
   lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem("ulp.lang", lang); } catch {}
-  if (state.phase === "done" && dis.now) compute();
   paint();
   if (!$("how").hidden) openSheet();
 });
+// redraw after compute, so the frame follows the latest verdict
 const ro = new ResizeObserver(() => { if (state.phase !== "run") paint(); });
 ro.observe(document.body);
 const ro2 = new ResizeObserver(() => { if (state.phase !== "run") paint(); });
