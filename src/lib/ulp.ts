@@ -58,10 +58,11 @@ const T = {
     tracker: "Tracker", locked: "locked on you", lost: "lost you",
     about: "1 ULP",
     aboutBody: [
-      "A computer cannot hold numbers such as 0.1, or the values of sin and exp, exactly; it rounds them to the nearest number it can store. The small difference this leaves is rounding error. Inside a computer, for example, 0.1 + 0.2 comes out as 0.30000000000000004. How basic arithmetic rounds is fixed by a standard, but how functions like sin and exp round their last digit, one unit in the last place (1 ULP), differs slightly between browsers and devices.",
-      "This work gives twelve chaotic sequences the same number and draws where your device parts from the exact answer as a seal, like a fingerprint. As it takes shape, a tracker locks on to it. The visitor combines tactics real browsers use against fingerprinting to slip away. The seal holds no personal information; yet escaping it means giving up what makes the device itself.",
+      "We trust a computer's answers to be correct, and the same everywhere. Yet a computer cannot hold even a number like 0.1 exactly; it rounds it to the nearest value it can store. The tiny gap this leaves is rounding error: inside a computer, 0.1 + 0.2 comes out as 0.30000000000000004.",
+      "How that gap shows up differs slightly from one device to the next. Carrying no name and no face, the small difference is still enough to tell devices apart, and it is used by techniques that follow people across the web, known as fingerprinting.",
+      "This work draws the rounding error of your device as a seal and invites you to escape from it. To get away from an invisible identifier, what do we have to give up?",
     ],
-    aboutNote: "Everything is computed on this device; nothing is stored or sent.",
+    creditTitle: "Credit",
     close: "Close",
     credit: "makobouzu (Makoto Amano)",
   },
@@ -116,10 +117,11 @@ const T = {
     tracker: "追跡者", locked: "あなたを捕捉中", lost: "見失った",
     about: "1 ULP",
     aboutBody: [
-      "計算機は、0.1 のような数や sin・exp の値を正確には保持できず、扱える中で最も近い数に丸めて扱う。このとき生じるわずかな差が、丸め誤差である。たとえば 0.1 + 0.2 は、計算機の中では 0.30000000000000004 になる。四則演算の丸め方は規格で統一されているが、sin や exp のような関数の最後の1桁、1 ULP(unit in the last place)の丸め方は、ブラウザや機種ごとにわずかに異なる。",
-      "本作品は、12個のカオス的な数列に同じ数を与え、あなたの端末が正確な答えから分かれる位置を、指紋のような印として描き出す。印が形をなすにつれ、追跡者がそれを捕捉する。鑑賞者は、実際のブラウザが用いるフィンガープリント対策を組み合わせて、追跡から逃れようと試みる。印は個人情報を何も含まない。しかしそこから逃れるには、端末を端末たらしめているものを手放さなければならない。",
+      "私たちは計算機の答えを、どこでも同じ、正しいものとして信頼している。しかし計算機は 0.1 のような数さえ正確には扱えず、表せる中で最も近い値に丸めている。この丸めが生むわずかなずれが、丸め誤差である。たとえば計算機の中では、0.1 + 0.2 は 0.30000000000000004 になる。",
+      "そのずれの現れ方は、端末ごとにわずかに異なる。名前も顔も含まないこの小さな差異は、端末を見分ける手がかりとなり、ウェブ上で人を追跡する技術(フィンガープリンティング)にも用いられている。",
+      "本作品は、あなたの端末が持つ丸め誤差を一つの印として描き出し、その印から逃れることを鑑賞者に促す。見えない識別子から逃れるために、私たちは何を手放さなければならないのか。",
     ],
-    aboutNote: "すべてこの端末の中で計算し、何も保存・送信しません。",
+    creditTitle: "クレジット",
     close: "閉じる",
     credit: "makobouzu (Makoto Amano)",
   },
@@ -725,7 +727,7 @@ function showEscape() {
 function openSheet() {
   const t = T[lang];
   $("howTitle").textContent = t.about;
-  $("howBody").innerHTML = t.aboutBody.map((p) => `<p>${p}</p>`).join("") + `<p class="credit">${t.aboutNote}<br>${t.credit}</p>`;
+  $("howBody").innerHTML = t.aboutBody.map((p) => `<p>${p}</p>`).join("") + `<div class="credit"><h3 class="lbl">${t.creditTitle}</h3><p>${t.credit}</p></div>`;
   $("howClose").textContent = t.close;
   $("how").hidden = false;
   $("howClose").focus();
