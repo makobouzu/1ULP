@@ -11,7 +11,8 @@ const T = {
     sub: "prototype", lang: "日本語", how: "About",
     lead0: "Your device gets the same number and the same formulas as every other device.",
     leadRun: "Faint line: the exact answer. Bright line: this device. Where they part (●) becomes your seal.",
-    leadDone: "This seal tells your device apart. The tracker has memorised it.",
+    leadDone: "The tracker has locked on to your seal. Flip the switches and slip away.",
+    leadWon: "Your seal is now identical to device B's.",
     start: "Begin", again: "Again", next: "Try to escape", back: "Your seal", reset: "Reset",
     note: "Computed on this device. Nothing is sent.",
     stat: (b, n) => b ? `Parted from the exact answer in ${b} of ${n} functions` : `Matched the exact answer in all ${n} functions`,
@@ -39,11 +40,11 @@ const T = {
       ["Coarsen the clock", "speed can no longer be measured"],
       ["Add noise", "shake every answer by 1 ULP"],
     ],
-    win: "Lost. Your seal is now identical to device B's. To disappear, you gave up everything that was your device's own.",
+    win: "Lost. To disappear, you gave up everything that was your device's own.",
     about: "1 ULP",
     aboutBody: [
-      "A computer cannot hold the value of sin or exp exactly; it rounds it, and how the last digit (1 ULP, one unit in the last place) is decided differs from device to device. This work feeds twelve chaotic sequences the same number and draws where your device parts from the exact answer as a seal. It contains no personal data, yet it is enough to tell devices apart.",
-      "Then you try to escape a tracker with tactics real browsers use against fingerprinting. Each one hides something, but only giving up all of your device's individuality makes it lose you.",
+      "A computer cannot hold the value of sin or exp exactly; it rounds it, and how the last digit, one unit in the last place (1 ULP), is decided differs slightly from device to device. This work feeds twelve chaotic sequences the same number and draws where your device parts from the exact answer as a seal. As the seal takes shape, a tracker on the screen locks on to it.",
+      "The visitor then rewrites the seal with tactics real browsers use against fingerprinting, trying to slip away. The seal holds no personal information, yet escaping it means giving up what makes the device itself.",
     ],
     aboutNote: "The tracker and device B are simulations. Everything is computed on this device; nothing is stored or sent.",
     close: "Close",
@@ -53,7 +54,8 @@ const T = {
     sub: "試作", lang: "English", how: "作品について",
     lead0: "すべての端末に、同じ数と同じ計算式を渡します。",
     leadRun: "淡い線が正確な答え、明るい線がこの端末です。ずれた所(●)が、あなたの印になります。",
-    leadDone: "この印で、あなたの端末は見分けられます。追跡者が覚えました。",
+    leadDone: "追跡者があなたの印を捕捉しました。スイッチを切り替えて、逃げきってください。",
+    leadWon: "あなたの印は、端末Bとまったく同じになりました。",
     start: "はじめる", again: "もう一度", next: "逃げてみる", back: "自分の印", reset: "リセット",
     note: "この端末の中で計算しています。何も送信しません。",
     stat: (b, n) => b ? `${n}関数中${b}関数で、正確な答えからずれた` : `${n}関数すべてで、正確な答えと一致した`,
@@ -81,11 +83,11 @@ const T = {
       ["時計を粗くする", "計算の速さを測らせない"],
       ["ノイズを混ぜる", "答えをランダムに1 ULPゆらす"],
     ],
-    win: "見失いました。あなたの印は端末Bとまったく同じになりました。消えるために手放したのは、この端末らしさのすべてです。",
+    win: "見失いました。消えるために手放したのは、この端末らしさのすべてです。",
     about: "1 ULP",
     aboutBody: [
-      "計算機は sin や exp の値を正確には保持できず、丸めて扱う。その最後の1桁、1 ULP(unit in the last place)の決め方は、端末ごとにわずかに異なる。本作品は、12個のカオス的な数列に同じ数を与え、あなたの端末が正確な答えから分かれる位置を印として描き出す。そこに個人情報は含まれないが、端末を見分けるには十分である。",
-      "後半では、実際のブラウザが用いるフィンガープリント対策を使って、追跡者からの逃走を試みる。どの手口も何かを隠すが、追跡者に見失わせるには、端末らしさのすべてを手放すほかない。",
+      "計算機は sin や exp の値を正確には保持できず、丸めて扱う。その最後の1桁、1 ULP(unit in the last place)の決め方は、端末ごとにわずかに異なる。本作品は、12個のカオス的な数列に同じ数を与え、端末が正確な答えから分かれる位置を印として描き出す。印が形をなすにつれ、画面の中の追跡者はそれを捕捉していく。",
+      "鑑賞者は、実際のブラウザが用いるフィンガープリント対策で自らの印を書き換え、追跡から逃れようと試みる。印は個人情報を何も含まない。しかしそこから逃れるには、端末を端末たらしめているものを手放さなければならない。",
     ],
     aboutNote: "追跡者と端末Bはシミュレーションです。すべてこの端末の中で計算し、何も保存・送信しません。",
     close: "閉じる",
@@ -532,9 +534,11 @@ function showBits(s) {
 
 const notesOf = (seqs) => seqs.map((q, i) => (q.k >= 0 ? { i, text: `${String(i + 1).padStart(2, "0")} ${q.name}` } : null)).filter(Boolean);
 
-// ------------------------------------------------------------------ act 1: the seal
-let state = { screen: "seal", phase: "idle", seqs: null, sig: null, print: null, mem: null, t0: 0, raf: 0 };
+// ------------------------------------------------------------------ one continuous piece: the seal forms, the tracker locks on, you try to slip away
+let state = { phase: "idle", seqs: null, sig: null, print: null, mem: null, t0: 0, raf: 0, f: 0 };
 const DUR = 7000, RING = 900;
+const SW = ["exact", "hw", "clock", "noise"];
+const dis = { exact: false, hw: false, clock: false, noise: false, now: null, obs: null, won: false, timer: 0, B: null, raf: 0, pos: { x: 0, y: 0, s: 1.2 } };
 
 async function prepare() {
   const seqs = runSequences(FUNCS.map(([name]) => Math[name]));
@@ -547,34 +551,38 @@ function frame(now) {
   const { seqs, sig, print } = state;
   const t = now - state.t0;
   const f = Math.min(1, t / DUR);
+  state.f = f;
   const upto = Math.floor(f * (N - 1));
   drawBranch(seqs, upto);
   // the print grows as the sequences branch: ridges appear in proportion to time, faster after each branch
   const branchedNow = seqs.filter((s) => s.k >= 0 && s.k <= upto).length;
   const total = Math.max(1, seqs.filter((s) => s.k >= 0).length);
   const grow = Math.min(1, 0.15 * f + 0.85 * (branchedNow / total) * f + (f >= 1 ? 1 : 0));
-  drawPrint("print", print, grow, t > DUR ? (t - DUR) / RING : 0, sig, "--seal", notesOf(seqs.filter((q) => q.k <= upto)).length ? notesOf(seqs.map((q) => (q.k <= upto ? q : { ...q, k: -1 }))) : [], "FIG. 1");
+  drawPrint("print", print, grow, t > DUR ? (t - DUR) / RING : 0, sig, "--seal", notesOf(seqs.map((q) => (q.k <= upto ? q : { ...q, k: -1 }))));
   showBits(seqs.filter((s) => s.k >= 0 && s.k <= upto).sort((a, b) => b.k - a.k)[0]);
   if (t < DUR + RING) state.raf = requestAnimationFrame(frame);
-  else { state.phase = "done"; paint(); }
+  else lockOn();
 }
 
 async function start() {
   cancelAnimationFrame(state.raf);
-  const again = state.phase === "done";
   state.phase = "run";
   paint();
-  $("go").disabled = $("again").disabled = true;
+  $("go").disabled = true;
   if (!state.seqs) Object.assign(state, await prepare());
-  $("lead").textContent = again ? T[lang].same : T[lang].leadRun;
-  $("go").disabled = $("again").disabled = false;
   state.t0 = performance.now();
   state.raf = requestAnimationFrame(frame);
+  if (!dis.raf) dis.raf = requestAnimationFrame(reticle);
 }
 
-// ------------------------------------------------------------------ act 2: the escape
-const SW = ["exact", "hw", "clock", "noise"];
-const dis = { exact: false, hw: false, clock: false, noise: false, now: null, obs: null, won: false, timer: 0, B: null, raf: 0, pos: { x: 0, y: 0, s: 1, c: 1 } };
+// the seal is finished: the tracker has it, and the switches appear right under it
+function lockOn() {
+  state.phase = "done";
+  if (!dis.B) makeB();
+  $("go").disabled = false;
+  paint();
+  compute();
+}
 
 // device B: exact maths and no hardware quirks; the same for everyone who uses it
 function makeB() {
@@ -593,19 +601,22 @@ function compute() {
   dis.now = { seqs, sig, print: makePrint(sig, seqs), match };
   dis.obs = observe(state.mem, { fns, modes: FUNCS.map(() => (dis.exact ? 1 : 0)), hw: dis.hw, clock: dis.clock });
   dis.won = match === 100 && dis.obs.conf < 20;
-  paintDis();
+  paintPlay();
 }
 const schedule = (ms = 60) => { clearTimeout(dis.timer); dis.timer = setTimeout(compute, ms); };
 // noise is fresh on every call, so a noisy device never sits still
-setInterval(() => { if (state.screen === "dis" && dis.noise && !document.hidden) compute(); }, 1600);
+setInterval(() => { if (state.phase === "done" && dis.noise && !document.hidden) compute(); }, 1600);
 
-function paintDis() {
+function paintPlay() {
   const t = T[lang], now = dis.now;
   if (!now) return;
-  drawPrint("mine", now.print, 1, 1, now.sig, "--seal", notesOf(now.seqs));
+  drawPrint("print", now.print, 1, 1, now.sig, "--seal", notesOf(now.seqs));
+  drawBranch(now.seqs, N - 1);
+  const first = now.seqs.filter((s) => s.k >= 0).sort((a, b) => a.k - b.k);
+  showBits(first[0]);
+  $("stat").textContent = `${now.sig.code} · ` + t.stat(first.length, now.seqs.length);
   drawPrint("target", dis.B.print, 1, 1, dis.B.sig, "--target");
-  $("mineCap").textContent = `FIG. 2 — ${t.you}`;
-  $("targetCap").innerHTML = `<b>FIG. 3 — ${t.b}</b><span>${t.match(now.match)}</span>`;
+  $("targetCap").innerHTML = `<b>${t.b}</b><span>${t.match(now.match)}</span>`;
   const c = dis.obs.conf, lost = c < 20;
   $("tLab").textContent = t.tracker;
   $("tState").textContent = lost ? t.lost : t.locked;
@@ -615,6 +626,7 @@ function paintDis() {
   $("tags").innerHTML = Object.entries(t.tags).map(([k, v]) => `<li class="${kinds.has(k) ? "on" : ""}">${v}</li>`).join("");
   $("why").textContent = dis.won ? t.win : (dis.obs.clues[0] || { t: t.ev.none }).t;
   $("why").classList.toggle("won", dis.won);
+  $("lead").textContent = dis.won ? t.leadWon : t.leadDone;
   SW.forEach((k, i) => {
     const b = $(`sw-${k}`);
     b.setAttribute("aria-pressed", String(dis[k]));
@@ -622,20 +634,22 @@ function paintDis() {
   });
 }
 
-// the tracker's reticle: it sits on your seal while it is sure, and drifts off as it loses you
+// the tracker's reticle: it closes in while the seal forms, sits on it while sure, and drifts off as it loses you
 function reticle(now) {
   const cv = $("reticle");
-  if (state.screen !== "dis" || !dis.obs) { dis.raf = 0; return; }
+  if (state.phase === "idle") { dis.raf = 0; fit(cv); return; }
   const { g, w, h } = fit(cv);
-  const P = dis.pos, c = dis.obs.conf / 100, lost = c < 0.2;
+  const P = dis.pos, run = state.phase === "run";
+  const c = run ? state.f : dis.obs ? dis.obs.conf / 100 : 1, lost = !run && c < 0.2;
   const S = Math.min(w, h) * 0.98, t = now / 1000;
-  const wob = (1 - c) * S * 0.22;
+  const wob = run ? 0 : (1 - c) * S * 0.22;
   const tx = Math.sin(t * 0.9) * wob + (lost ? S * 0.18 : 0), ty = Math.cos(t * 1.3) * wob * 0.7 - (lost ? S * 0.1 : 0);
-  P.x += (tx - P.x) * 0.06; P.y += (ty - P.y) * 0.06; P.s += ((0.62 + (1 - c) * 0.5) - P.s) * 0.06;
-  const cx = w / 2 + P.x, cy = h / 2 + P.y, r = (S / 2) * P.s, L = r * 0.28;
+  const ts = run ? 1.25 - 0.6 * c : 0.62 + (1 - c) * 0.5;
+  P.x += (tx - P.x) * 0.06; P.y += (ty - P.y) * 0.06; P.s += (ts - P.s) * 0.08;
+  const cx = w / 2 + P.x, cy = h / 2 + P.y, r = Math.min((S / 2) * P.s, w / 2 - 2, h / 2 - 14), L = r * 0.28;
   g.clearRect(0, 0, w, h);
   g.strokeStyle = css("--red"); g.fillStyle = css("--red");
-  g.globalAlpha = lost ? 0.35 : 0.55 + 0.45 * c;
+  g.globalAlpha = lost ? 0.35 : run ? 0.4 + 0.5 * c : 0.55 + 0.45 * c;
   g.lineWidth = 1.2; g.setLineDash(lost ? [3, 4] : []);
   for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
     g.beginPath(); g.moveTo(cx + sx * r, cy + sy * (r - L)); g.lineTo(cx + sx * r, cy + sy * r); g.lineTo(cx + sx * (r - L), cy + sy * r); g.stroke();
@@ -643,7 +657,8 @@ function reticle(now) {
   g.setLineDash([]);
   g.beginPath(); g.moveTo(cx - 6, cy); g.lineTo(cx + 6, cy); g.moveTo(cx, cy - 6); g.lineTo(cx, cy + 6); g.stroke();
   g.font = `400 10px ${MONO}`; g.textAlign = "left"; g.textBaseline = "bottom";
-  g.fillText(lost ? "SIGNAL LOST" : `TRACKING ${state.sig.code} · ${dis.obs.conf}%`, cx - r, cy - r - 4);
+  const label = run ? `SCANNING ${Math.round(c * 100)}%` : lost ? "SIGNAL LOST" : `TRACKING ${state.sig.code} · ${dis.obs ? dis.obs.conf : 100}%`;
+  g.fillText(label, cx - r, cy - r - 4);
   g.globalAlpha = 1;
   dis.raf = requestAnimationFrame(reticle);
 }
@@ -657,14 +672,6 @@ function openSheet() {
   $("howClose").focus();
 }
 
-function enterDisguise() {
-  state.screen = "dis";
-  if (!dis.B) makeB();
-  paint();
-  compute();
-  if (!dis.raf) dis.raf = requestAnimationFrame(reticle);
-}
-
 // ------------------------------------------------------------------ paint
 function paint() {
   const t = T[lang];
@@ -672,42 +679,25 @@ function paint() {
   $("sub").textContent = t.sub;
   $("lang").textContent = t.lang;
   $("howBtn").textContent = t.how;
-  $("note").textContent = t.note;
-  const seal = state.screen === "seal";
-  $("sealScreen").hidden = !seal; $("disScreen").hidden = seal;
-  if (seal) {
-    $("back").hidden = true;
-    if (state.phase === "idle") {
-      $("lead").textContent = t.lead0; $("stat").textContent = ""; $("bits").innerHTML = "";
-      $("again").hidden = true; $("go").textContent = t.start;
-      drawPrint("print", { lines: [], cls: 0 }, 0, 0, { code: "" }, "--seal", null, "FIG. 1");
-      drawBranch(FUNCS.map(([name]) => ({ name, k: -1, ya: new Float32Array(N), yb: new Float32Array(N) })), 0);
-    } else if (state.phase === "run") {
-      $("again").hidden = true; $("go").textContent = t.start; $("stat").textContent = "";
-    } else {
-      const { seqs, print, sig } = state;
-      const b = seqs.filter((s) => s.k >= 0).sort((a, c) => a.k - c.k);
-      $("lead").textContent = t.leadDone;
-      $("stat").textContent = `${t.classes[print.cls]} · ${sig.code} · ` + t.stat(b.length, seqs.length);
-      $("again").hidden = false; $("again").textContent = t.again; $("go").textContent = t.next;
-      drawBranch(seqs, N - 1);
-      drawPrint("print", print, 1, 1, sig, "--seal", notesOf(seqs), "FIG. 1");
-      showBits(b[0]);
-    }
+  $("stage").dataset.phase = state.phase;
+  $("play").hidden = state.phase !== "done";
+  if (state.phase === "idle") {
+    $("lead").textContent = t.lead0; $("stat").textContent = ""; $("bits").innerHTML = "";
+    $("go").textContent = t.start;
+    drawPrint("print", { lines: [], cls: 0 }, 0, 0, { code: "" });
+    drawBranch(FUNCS.map(([name]) => ({ name, k: -1, ya: new Float32Array(N), yb: new Float32Array(N) })), 0);
+  } else if (state.phase === "run") {
+    $("lead").textContent = t.leadRun; $("stat").textContent = ""; $("go").textContent = t.start;
   } else {
-    $("back").hidden = false; $("back").textContent = t.back;
-    $("again").hidden = true; $("go").textContent = t.reset;
-    $("goal").textContent = t.goal;
-    paintDis();
+    $("go").textContent = t.reset;
+    paintPlay();
   }
 }
 
 $("go").addEventListener("click", () => {
-  if (state.screen === "dis") { SW.forEach((k) => (dis[k] = false)); compute(); return; }
-  if (state.phase === "done") enterDisguise(); else start();
+  if (state.phase === "done") { SW.forEach((k) => (dis[k] = false)); compute(); return; }
+  if (state.phase === "idle") start();
 });
-$("again").addEventListener("click", start);
-$("back").addEventListener("click", () => { state.screen = "seal"; paint(); });
 SW.forEach((k) => $(`sw-${k}`).addEventListener("click", () => { dis[k] = !dis[k]; schedule(); }));
 $("howBtn").addEventListener("click", openSheet);
 $("howClose").addEventListener("click", () => { $("how").hidden = true; });
@@ -715,15 +705,15 @@ $("how").addEventListener("click", (e) => { if (e.target.id === "how") $("how").
 addEventListener("keydown", (e) => { if (e.key === "Escape") $("how").hidden = true; });
 $("lang").addEventListener("click", () => {
   lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem("ulp.lang", lang); } catch {}
-  if (state.screen === "dis" && dis.now) { compute(); }
+  if (state.phase === "done" && dis.now) compute();
   paint();
   if (!$("how").hidden) openSheet();
 });
 const ro = new ResizeObserver(() => { if (state.phase !== "run") paint(); });
 ro.observe(document.body);
-const ro2 = new ResizeObserver(() => { if (state.screen === "dis") paintDis(); });
-ro2.observe($("mine"));
-document.fonts?.ready.then(paint);
+const ro2 = new ResizeObserver(() => { if (state.phase !== "run") paint(); });
+ro2.observe($("print"));
+document.fonts?.ready.then(() => { if (state.phase !== "run") paint(); });
 paint();
 
 }
