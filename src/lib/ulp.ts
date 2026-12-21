@@ -8,109 +8,87 @@ export function boot() {
 // ------------------------------------------------------------------ words
 const T = {
   en: {
-    sub: "prototype",
-    lang: "日本語",
-    how: "About",
-    lead0: "Every device is handed the same number and the same rules. Watch where yours lets go of the ideal. Then disguise the print and try to lose the tracker.",
-    leadRun: "Twelve sequences, one starting value. The faint line is the exactly rounded ideal; the bright line is what this device computed.",
-    leadDone: "No name, no place, no photo. And yet this print tells your device apart. The tracker has memorised it.",
-    steps: ["Make your seal", "Pose as device B", "Lose the tracker"],
-    start: "Begin", again: "Again", next: "Next: disguise", back: "Your seal", newTarget: "New target",
+    sub: "prototype", lang: "日本語", how: "About",
+    lead0: "Your device gets the same number and the same formulas as every other device.",
+    leadRun: "Faint line: the exact answer. Bright line: this device. Where they part (●) becomes your seal.",
+    leadDone: "This seal tells your device apart. The tracker has memorised it.",
+    start: "Begin", again: "Again", next: "Try to escape", back: "Your seal", reset: "Reset",
     note: "Computed on this device. Nothing is sent.",
-    stat: (b, n, f, k) => b ? `Branched from the ideal in ${b} of ${n} functions · first: ${f}, step ${k}` : `Never left the ideal in ${n} functions`,
-    same: "Same device, same print.",
-    bitsIdeal: "ideal ", bitsYou: "yours ",
+    stat: (b, n) => b ? `Parted from the exact answer in ${b} of ${n} functions` : `Matched the exact answer in all ${n} functions`,
+    same: "Same device, same seal.",
+    bitsIdeal: "exact ", bitsYou: "yours ",
     classes: ["Arch", "Loop", "Whorl"],
     ring: "DEVICE VERIFIED · NO PERSONAL DATA · ",
-    // the disguise
-    mine: (c) => `<b>You</b> · ${c}`,
-    target: (c) => `<b>Target: device B</b> (fictional) · ${c}`,
-    match: "Match with target",
-    trackYou: (c) => `Tracker: still you, ${c}`,
-    trackLost: "Tracker: lost you",
-    conf: (v) => `confidence ${v}%`,
-    modes: ["own", "exact", "other"],
-    legend: "Tap a function to switch: own → exact → other formula. ✓ means it already matches the target.",
-    kHw: "Hide hardware quirks", kClock: "Coarsen the clock", kNoise: "Noise in the last bit",
+    goal: "Flip the switches until the tracker loses you.",
+    you: "You", b: "Device B", bNote: "a privacy browser many people use",
+    match: (v) => `${v}% like B`,
+    tracker: "Tracker", locked: "locked on you", lost: "lost you",
+    tags: { maths: "rounding", hw: "hardware", speed: "speed", noise: "flicker" },
     ev: {
-      hw: "Same GPU and audio quirks as before.",
-      mine: (n) => `Your device's own rounding is still there: ${n}.`,
-      noiseRead: "The answers flicker, but asking again and again averages the noise away.",
-      noiseRare: "The answers flicker. Few devices do that, so you stand out.",
-      slow: (n) => `Your exact maths is too slow; the real B computes it faster: ${n}.`,
-      speed: "Same computing speed as before.",
+      hw: "Your GPU and audio quirks give you away.",
+      mine: "Your device's own rounding gives you away.",
+      noiseRead: "It asks again and again; the noise averages out.",
+      noiseRare: "Hardly anyone flickers, so you stand out.",
+      slow: "Your exact maths is suspiciously slow.",
+      speed: "Your computing speed gives you away.",
       none: "No clues left.",
     },
-    win: "You got away. You became device B and the tracker lost you. What it cost: your device's own rounding, its hardware quirks and the precision of its clock.",
-    // the sheet
-    about: "About 1 ULP",
-    rulesTitle: "How to play",
-    rules: [
-      "<b>The goal.</b> Make your seal identical to device B's (match 100%) while pushing the tracker's confidence below 20%.",
-      "<b>Functions.</b> Tap each of the twelve to choose how it is computed: <i>own</i> is this device's built-in maths, <i>exact</i> is a correctly rounded answer computed in software (accurate but slow), <i>other</i> is a different formula, as another browser might compute it. ✓ appears when a function already behaves like device B's.",
-      "<b>Settings.</b> Hide the GPU and audio quirks, coarsen the clock to 100 ms, or add noise to the last bit of every answer. All three are tactics real browsers use against fingerprinting.",
-      "<b>The tracker.</b> It does not look at the drawing. It asks its own questions and compares the answers with what it memorised. The lines under its meter tell you what still gives you away.",
+    sw: [
+      ["Swap the maths", "use the exact answer every device agrees on"],
+      ["Hide hardware", "no GPU or audio quirks"],
+      ["Coarsen the clock", "speed can no longer be measured"],
+      ["Add noise", "shake every answer by 1 ULP"],
     ],
-    close: "Start",
-    closeAbout: "Close",
+    win: "Lost. Your seal is now identical to device B's. To disappear, you gave up everything that was your device's own.",
+    about: "1 ULP",
     aboutBody: [
-      "We tend to assume that a computer gives the same answer everywhere. Yet the value of an elementary function such as sin or exp cannot be held exactly; it has to be rounded to a floating-point number, and how the very last digit, one unit in the last place (1 ULP), is decided is left to the browser, the operating system and the processor.",
-      "This work hands twelve chaotic sequences the same starting value and records the moment this device's arithmetic parts from the exactly rounded ideal. Since each step feeds on the last, a single ULP grows into a different path. Where and in which direction each sequence branches is turned into a seal resembling a fingerprint: it contains no name, face or location, yet it is enough to tell one device from another.",
-      "In the second half the visitor disguises this seal and tries to pass as a fictional device B, by replacing how each function is computed, hiding hardware quirks, coarsening the clock and adding noise, the same tactics real browsers adopt against fingerprinting. Meanwhile a tracker on the screen keeps looking for traces the disguise leaves behind. The work asks, through play, what a device has to give up of itself in order to escape an invisible identifier.",
+      "A computer cannot hold the value of sin or exp exactly; it rounds it, and how the last digit (1 ULP, one unit in the last place) is decided differs from device to device. This work feeds twelve chaotic sequences the same number and draws where your device parts from the exact answer as a seal. It contains no personal data, yet it is enough to tell devices apart.",
+      "Then you try to escape a tracker with tactics real browsers use against fingerprinting. Each one hides something, but only giving up all of your device's individuality makes it lose you.",
     ],
-    aboutNote: "Device B and the tracker are simulations. Everything is computed on this device; nothing is stored or sent.",
+    aboutNote: "The tracker and device B are simulations. Everything is computed on this device; nothing is stored or sent.",
+    close: "Close",
     credit: "makobouzu (Makoto Amano)",
   },
   ja: {
-    sub: "試作",
-    lang: "English",
-    how: "作品について",
-    lead0: "すべての端末に、同じ数と同じ規則が渡されます。あなたの端末がどこで理想の値を手放すかを見てください。そのあと、できた印を変装させて追跡者から逃げます。",
-    leadRun: "12の数列、ひとつの初期値。淡い線は正確に丸めた理想の値、明るい線はこの端末が計算した値です。",
-    leadDone: "名前も、場所も、顔写真もない。それでもこの印は、あなたの端末を見分ける。追跡者はこの印を覚えました。",
-    steps: ["印をつくる", "端末Bになりすます", "追跡者から逃げきる"],
-    start: "はじめる", again: "もう一度", next: "次へ:なりすます", back: "自分の印", newTarget: "別の目標",
+    sub: "試作", lang: "English", how: "作品について",
+    lead0: "すべての端末に、同じ数と同じ計算式を渡します。",
+    leadRun: "淡い線が正確な答え、明るい線がこの端末です。ずれた所(●)が、あなたの印になります。",
+    leadDone: "この印で、あなたの端末は見分けられます。追跡者が覚えました。",
+    start: "はじめる", again: "もう一度", next: "逃げてみる", back: "自分の印", reset: "リセット",
     note: "この端末の中で計算しています。何も送信しません。",
-    stat: (b, n, f, k) => b ? `${n}関数中${b}関数で理想から分岐 · 最初は ${f} の ${k} 手目` : `${n}関数すべてで理想から離れなかった`,
+    stat: (b, n) => b ? `${n}関数中${b}関数で、正確な答えからずれた` : `${n}関数すべてで、正確な答えと一致した`,
     same: "同じ端末なら、同じ印。",
-    bitsIdeal: "理想 ", bitsYou: "端末 ",
+    bitsIdeal: "正確 ", bitsYou: "端末 ",
     classes: ["弓状紋", "蹄状紋", "渦状紋"],
     ring: "DEVICE VERIFIED · NO PERSONAL DATA · ",
-    mine: (c) => `<b>あなた</b> · ${c}`,
-    target: (c) => `<b>目標:端末B</b>(架空) · ${c}`,
-    match: "目標との一致",
-    trackYou: (c) => `追跡者:それでもあなたは ${c}`,
-    trackLost: "追跡者:見失った",
-    conf: (v) => `信頼度 ${v}%`,
-    modes: ["自分", "正確", "別式"],
-    legend: "関数をタップして計算方法を切替:自分 → 正確 → 別式。✓ は目標と同じ振る舞いです。",
-    kHw: "ハードウェアを隠す", kClock: "時計を粗くする", kNoise: "最後の1ビットにノイズ",
+    goal: "スイッチを切り替えて、追跡者から逃げきろう。",
+    you: "あなた", b: "端末B", bNote: "多くの人が使うプライバシー重視のブラウザ",
+    match: (v) => `Bと${v}%一致`,
+    tracker: "追跡者", locked: "あなたを捕捉中", lost: "見失った",
+    tags: { maths: "計算のずれ", hw: "ハードの癖", speed: "速さ", noise: "ゆらぎ" },
     ev: {
-      hw: "GPUと音声の癖が、さっきと同じ。",
-      mine: (n) => `この端末だけの丸めのずれが残っている:${n}。`,
-      noiseRead: "答えがゆらいでいる。でも何度も聞き直せば、ノイズは平均されて消える。",
-      noiseRare: "答えがゆらいでいる。ゆらぐ端末はまれで、かえって目立つ。",
-      slow: (n) => `「正確」にした計算が遅すぎる。本物のBならもっと速い:${n}。`,
-      speed: "計算の速さが、さっきと同じ。",
+      hw: "GPUと音声の癖で、あなただと分かる。",
+      mine: "この端末だけの計算のずれで、あなただと分かる。",
+      noiseRead: "何度も聞き直せば、ノイズは平均されて消える。",
+      noiseRare: "ゆらぐ端末はまれで、かえって目立つ。",
+      slow: "正確な計算が遅すぎて、差し替えたのがばれる。",
+      speed: "計算の速さで、あなただと分かる。",
       none: "手がかりがない。",
     },
-    win: "逃げきりました。あなたは端末Bになり、追跡者はあなたを見失いました。そのために手放したのは、この端末だけの丸めのずれ、ハードウェアの癖、そして時計の精度です。",
-    about: "1 ULP について",
-    rulesTitle: "遊び方",
-    rules: [
-      "<b>ゴール</b> 自分の印を端末Bの印とまったく同じにし(一致 100%)、同時に追跡者の信頼度を 20% 未満まで下げると成功です。",
-      "<b>関数</b> 12の関数をタップして、計算方法を選びます。「自分」はこの端末に組み込まれた計算、「正確」はソフトウェアで正確に丸めた答え(正確だが遅い)、「別式」は別のブラウザが使いそうな別の式です。端末Bと同じ振る舞いになると ✓ が付きます。",
-      "<b>設定</b> GPUと音声の癖を隠す、時計の精度を100ミリ秒に落とす、すべての答えの最後の1ビットにノイズを混ぜる。いずれも実際のブラウザが使っているフィンガープリント対策です。",
-      "<b>追跡者</b> 追跡者は印の見た目を見ていません。独自の問いを端末に投げ、その答えを覚えている答えと照合します。メーターの下の一文が、まだ何であなたを見分けているかのヒントです。",
+    sw: [
+      ["計算を差し替える", "どの端末でも同じ、正確な答えを使う"],
+      ["ハードウェアを隠す", "GPUと音声の癖を出さない"],
+      ["時計を粗くする", "計算の速さを測らせない"],
+      ["ノイズを混ぜる", "答えをランダムに1 ULPゆらす"],
     ],
-    close: "はじめる",
-    closeAbout: "閉じる",
+    win: "見失いました。あなたの印は端末Bとまったく同じになりました。消えるために手放したのは、この端末らしさのすべてです。",
+    about: "1 ULP",
     aboutBody: [
-      "計算機はどこでも同じ答えを返す、と私たちは考えがちである。しかし sin や exp のような初等関数の値は正確には保持できず、浮動小数点数へ丸めなければならない。その最後の1桁、すなわち 1 ULP(unit in the last place)をどう決めるかは、ブラウザやOS、プロセッサの実装に委ねられている。",
-      "本作品は、12個のカオス的な数列に同じ初期値を与え、この端末の計算が、正確に丸めた理想の値から分かれる瞬間を記録する。各手が前の手の結果を入力とするため、わずか 1 ULP の違いはやがてまったく別の軌道へと育つ。どの数列が、どこで、どちらへ分岐したかは、指紋に似た印へと変換される。そこに名前も顔も位置情報も含まれないが、端末を互いに見分けるには十分である。",
-      "後半では、鑑賞者はこの印を変装させ、架空の端末Bになりすますことを試みる。関数の計算方法を差し替え、ハードウェアの癖を隠し、時計を粗くし、答えにノイズを混ぜる。これらは実際のブラウザがフィンガープリント対策として採用している手口である。その間も画面の中の追跡者は、変装の外側に残る痕跡からあなたを探し続ける。見えない識別子から逃れるために、端末は自らのどこを手放さなければならないのか。本作品はその代償を、遊戯として体験させる。",
+      "計算機は sin や exp の値を正確には保持できず、丸めて扱う。その最後の1桁、1 ULP(unit in the last place)の決め方は、端末ごとにわずかに異なる。本作品は、12個のカオス的な数列に同じ数を与え、あなたの端末が正確な答えから分かれる位置を印として描き出す。そこに個人情報は含まれないが、端末を見分けるには十分である。",
+      "後半では、実際のブラウザが用いるフィンガープリント対策を使って、追跡者からの逃走を試みる。どの手口も何かを隠すが、追跡者に見失わせるには、端末らしさのすべてを手放すほかない。",
     ],
-    aboutNote: "端末Bと追跡者はシミュレーションです。すべてこの端末の中で計算し、何も保存・送信しません。",
+    aboutNote: "追跡者と端末Bはシミュレーションです。すべてこの端末の中で計算し、何も保存・送信しません。",
+    close: "閉じる",
     credit: "makobouzu (Makoto Amano)",
   },
 };
@@ -398,7 +376,7 @@ function memorise(gpu, aud) {
 // what the tracker can still tell from a disguised device; each clue has a weight (evidence that it is you)
 function observe(mem, cfg) {
   const clues = [];
-  if (!cfg.hw && (mem.gpu !== "none" || mem.aud !== "none")) clues.push({ w: 4, t: T[lang].ev.hw });
+  if (!cfg.hw && (mem.gpu !== "none" || mem.aud !== "none")) clues.push({ w: 4, k: "hw", t: T[lang].ev.hw });
   // ask each question nine times and take the most common answer
   let flicker = false; const mine = [];
   FUNCS.forEach(([name], i) => {
@@ -413,8 +391,8 @@ function observe(mem, cfg) {
     }
     if (mem.dist[i].length && same * 2 >= mem.dist[i].length) mine.push(name);
   });
-  if (mine.length) clues.push({ w: 2 * mine.length, t: T[lang].ev.mine(mine.join(", ")) });
-  if (flicker) clues.push({ w: 1.5, t: mine.length ? T[lang].ev.noiseRead : T[lang].ev.noiseRare });
+  if (mine.length) clues.push({ w: 2 * mine.length, k: "maths", t: T[lang].ev.mine });
+  if (flicker) clues.push({ w: 1.5, k: "noise", t: mine.length ? T[lang].ev.noiseRead : T[lang].ev.noiseRare });
   // timing: only when its clock can actually measure
   const clock = cfg.clock ? coarse : fine;
   if (mem.base > 0) {
@@ -422,8 +400,8 @@ function observe(mem, cfg) {
     if (now > 0) {
       const slow = [];
       cfg.modes.forEach((m, i) => { if (m === 1 && mem.ns[i] > 0 && perCall(cfg.fns[i], PROBES[i], 1500, clock) > 6 * mem.ns[i]) slow.push(FUNCS[i][0]); });
-      if (slow.length) clues.push({ w: 1.5, t: T[lang].ev.slow(slow.join(", ")) });
-      if (Math.abs(now / mem.base - 1) < 0.35) clues.push({ w: 1.5, t: T[lang].ev.speed });
+      if (slow.length) clues.push({ w: 1.5, k: "speed", t: T[lang].ev.slow });
+      if (Math.abs(now / mem.base - 1) < 0.35) clues.push({ w: 1.5, k: "speed", t: T[lang].ev.speed });
     }
   }
   const E = clues.reduce((s, c) => s + c.w, 0);
@@ -570,77 +548,97 @@ async function start() {
   state.raf = requestAnimationFrame(frame);
 }
 
-// ------------------------------------------------------------------ act 2: the disguise
-const dis = { modes: new Array(12).fill(0), hw: false, clock: false, noise: 0, target: null, now: null, obs: null, won: false, timer: 0, tick: 0, seen: false };
+// ------------------------------------------------------------------ act 2: the escape
+const SW = ["exact", "hw", "clock", "noise"];
+const dis = { exact: false, hw: false, clock: false, noise: false, now: null, obs: null, won: false, timer: 0, B: null, raf: 0, pos: { x: 0, y: 0, s: 1, c: 1 } };
 
-function newTarget() {
-  const own = state.seqs;
-  let best = null;
-  for (let tries = 0; tries < 60; tries++) {
-    const modes = FUNCS.map(() => (Math.random() < 0.5 ? 1 : 2));
-    const seqs = runSequences(FUNCS.map(([name], i) => fnOf(name, modes[i])));
-    const differ = seqs.filter((s, i) => !sameSeq(s, own[i])).length;
-    if (!best || differ > best.differ) best = { seqs, differ };
-    if (differ >= 5) break;
-  }
-  const sig = sigOf(best.seqs, "hidden", "hidden");
-  dis.target = { seqs: best.seqs, sig, print: makePrint(sig, best.seqs) };
+// device B: exact maths and no hardware quirks; the same for everyone who uses it
+function makeB() {
+  const seqs = runSequences(FUNCS.map(([name]) => ideal[name]));
+  const sig = sigOf(seqs, "hidden", "hidden");
+  dis.B = { seqs, sig, print: makePrint(sig, seqs) };
 }
 
 function compute() {
-  const p = (dis.noise / 100) * 0.8;
-  const fns = FUNCS.map(([name], i) => noisy(fnOf(name, dis.modes[i]), p));
+  const p = dis.noise ? 0.3 : 0;
+  const fns = FUNCS.map(([name]) => noisy(dis.exact ? ideal[name] : Math[name], p));
   const seqs = runSequences(fns);
-  const gpu = dis.hw ? "hidden" : state.gpu, aud = dis.hw ? "hidden" : state.aud;
-  const sig = sigOf(seqs, gpu, aud);
-  const ok = seqs.map((s, i) => sameSeq(s, dis.target.seqs[i]));
-  const match = Math.round((100 * (ok.filter(Boolean).length + (dis.hw ? 2 : 0))) / 14);
-  dis.now = { seqs, sig, print: makePrint(sig, seqs), ok, match };
-  dis.obs = observe(state.mem, { fns, modes: dis.modes, hw: dis.hw, clock: dis.clock });
+  const sig = sigOf(seqs, dis.hw ? "hidden" : state.gpu, dis.hw ? "hidden" : state.aud);
+  const same = seqs.filter((s, i) => sameSeq(s, dis.B.seqs[i])).length;
+  const match = Math.round((100 * (same + (dis.hw ? 2 : 0))) / 14);
+  dis.now = { seqs, sig, print: makePrint(sig, seqs), match };
+  dis.obs = observe(state.mem, { fns, modes: FUNCS.map(() => (dis.exact ? 1 : 0)), hw: dis.hw, clock: dis.clock });
   dis.won = match === 100 && dis.obs.conf < 20;
   paintDis();
 }
-const schedule = (ms = 120) => { clearTimeout(dis.timer); dis.timer = setTimeout(compute, ms); };
-// noise is fresh on every call, so a noisy disguise never sits still
-setInterval(() => { if (state.screen === "dis" && dis.noise > 0 && !document.hidden) compute(); }, 1600);
+const schedule = (ms = 60) => { clearTimeout(dis.timer); dis.timer = setTimeout(compute, ms); };
+// noise is fresh on every call, so a noisy device never sits still
+setInterval(() => { if (state.screen === "dis" && dis.noise && !document.hidden) compute(); }, 1600);
 
 function paintDis() {
-  const t = T[lang], now = dis.now, tg = dis.target;
+  const t = T[lang], now = dis.now;
   if (!now) return;
   drawPrint("mine", now.print, 1, 1, now.sig);
-  drawPrint("target", tg.print, 1, 1, tg.sig, "--target");
-  $("mineCap").innerHTML = t.mine(now.sig.code);
-  $("targetCap").innerHTML = t.target(tg.sig.code);
-  $("mLab").textContent = t.match; $("mVal").textContent = `${now.match}%`; $("mBar").style.width = `${now.match}%`;
-  const lost = dis.obs.conf < 20;
-  $("tLab").textContent = lost ? t.trackLost : t.trackYou(state.sig.code);
-  $("tVal").textContent = t.conf(dis.obs.conf); $("tBar").style.width = `${dis.obs.conf}%`;
-  const clues = dis.obs.clues.length ? dis.obs.clues : [{ t: t.ev.none }];
-  $("why").innerHTML = clues.slice(0, 2).map((c) => `<li>${c.t}</li>`).join("");
-  $("win").hidden = !dis.won; $("win").textContent = t.win;
-  $("why").hidden = dis.won;
-  $("chips").innerHTML = FUNCS.map(([name], i) =>
-    `<button type="button" class="chip cut${now.ok[i] ? " ok" : ""}" data-i="${i}" data-mode="${["own", "ideal", "skew"][dis.modes[i]]}" aria-label="${name}: ${t.modes[dis.modes[i]]}"><span class="fn mono">${name}</span><span class="md">${t.modes[dis.modes[i]]}</span>${now.ok[i] ? '<span class="ck">✓</span>' : ""}</button>`).join("");
+  drawPrint("target", dis.B.print, 1, 1, dis.B.sig, "--target");
+  $("mineCap").textContent = t.you;
+  $("targetCap").innerHTML = `<b>${t.b}</b><span>${t.match(now.match)}</span>`;
+  const c = dis.obs.conf, lost = c < 20;
+  $("tLab").textContent = t.tracker;
+  $("tState").textContent = lost ? t.lost : t.locked;
+  $("tVal").textContent = `${c}%`; $("tBar").style.width = `${c}%`;
+  $("track").classList.toggle("lost", lost);
+  const kinds = new Set(dis.obs.clues.map((x) => x.k));
+  $("tags").innerHTML = Object.entries(t.tags).map(([k, v]) => `<li class="${kinds.has(k) ? "on" : ""}">${v}</li>`).join("");
+  $("why").textContent = dis.won ? t.win : (dis.obs.clues[0] || { t: t.ev.none }).t;
+  $("why").classList.toggle("won", dis.won);
+  SW.forEach((k, i) => {
+    const b = $(`sw-${k}`);
+    b.setAttribute("aria-pressed", String(dis[k]));
+    b.innerHTML = `<span class="nm">${t.sw[i][0]}</span><span class="ds">${t.sw[i][1]}</span><i class="st">${dis[k] ? "ON" : "OFF"}</i>`;
+  });
 }
 
-function openSheet(kind) {
+// the tracker's reticle: it sits on your seal while it is sure, and drifts off as it loses you
+function reticle(now) {
+  const cv = $("reticle");
+  if (state.screen !== "dis" || !dis.obs) { dis.raf = 0; return; }
+  const { g, w, h } = fit(cv);
+  const P = dis.pos, c = dis.obs.conf / 100, lost = c < 0.2;
+  const S = Math.min(w, h) * 0.98, t = now / 1000;
+  const wob = (1 - c) * S * 0.22;
+  const tx = Math.sin(t * 0.9) * wob + (lost ? S * 0.18 : 0), ty = Math.cos(t * 1.3) * wob * 0.7 - (lost ? S * 0.1 : 0);
+  P.x += (tx - P.x) * 0.06; P.y += (ty - P.y) * 0.06; P.s += ((0.62 + (1 - c) * 0.5) - P.s) * 0.06;
+  const cx = w / 2 + P.x, cy = h / 2 + P.y, r = (S / 2) * P.s, L = r * 0.28;
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = css("--ink"); g.fillStyle = css("--ink");
+  g.globalAlpha = lost ? 0.35 : 0.55 + 0.45 * c;
+  g.lineWidth = 1.2; g.setLineDash(lost ? [3, 4] : []);
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    g.beginPath(); g.moveTo(cx + sx * r, cy + sy * (r - L)); g.lineTo(cx + sx * r, cy + sy * r); g.lineTo(cx + sx * (r - L), cy + sy * r); g.stroke();
+  }
+  g.setLineDash([]);
+  g.beginPath(); g.moveTo(cx - 6, cy); g.lineTo(cx + 6, cy); g.moveTo(cx, cy - 6); g.lineTo(cx, cy + 6); g.stroke();
+  g.font = `400 10px ${MONO}`; g.textAlign = "left"; g.textBaseline = "bottom";
+  g.fillText(lost ? "SIGNAL LOST" : `TRACKING ${state.sig.code} · ${dis.obs.conf}%`, cx - r, cy - r - 4);
+  g.globalAlpha = 1;
+  dis.raf = requestAnimationFrame(reticle);
+}
+
+function openSheet() {
   const t = T[lang];
-  $("howTitle").textContent = kind === "rules" ? t.rulesTitle : t.about;
-  const rules = `<ul>${t.rules.map((r) => `<li>${r}</li>`).join("")}</ul>`;
-  $("howBody").innerHTML = kind === "rules" ? rules :
-    t.aboutBody.map((p) => `<p>${p}</p>`).join("") + `<h3>${t.rulesTitle}</h3>` + rules + `<p class="credit">${t.aboutNote}<br>${t.credit}</p>`;
-  $("howBody").style.display = "grid"; $("howBody").style.gap = "12px";
-  $("howClose").textContent = kind === "rules" ? t.close : t.closeAbout;
+  $("howTitle").textContent = t.about;
+  $("howBody").innerHTML = t.aboutBody.map((p) => `<p>${p}</p>`).join("") + `<p class="credit">${t.aboutNote}<br>${t.credit}</p>`;
+  $("howClose").textContent = t.close;
   $("how").hidden = false;
   $("howClose").focus();
 }
 
 function enterDisguise() {
   state.screen = "dis";
-  if (!dis.target) newTarget();
+  if (!dis.B) makeB();
   paint();
   compute();
-  if (!dis.seen) { dis.seen = true; openSheet("rules"); }
+  if (!dis.raf) dis.raf = requestAnimationFrame(reticle);
 }
 
 // ------------------------------------------------------------------ paint
@@ -654,8 +652,6 @@ function paint() {
   const seal = state.screen === "seal";
   $("sealScreen").hidden = !seal; $("disScreen").hidden = seal;
   if (seal) {
-    $("steps").hidden = state.phase !== "idle";
-    $("steps").innerHTML = t.steps.map((s, i) => `<li><b>${i + 1}</b>${s}</li>`).join("");
     $("back").hidden = true;
     if (state.phase === "idle") {
       $("lead").textContent = t.lead0; $("stat").textContent = ""; $("bits").innerHTML = "";
@@ -668,7 +664,7 @@ function paint() {
       const { seqs, print, sig } = state;
       const b = seqs.filter((s) => s.k >= 0).sort((a, c) => a.k - c.k);
       $("lead").textContent = t.leadDone;
-      $("stat").textContent = `${t.classes[print.cls]} · ${sig.code} · ` + t.stat(b.length, seqs.length, b[0]?.name, b[0]?.k);
+      $("stat").textContent = `${t.classes[print.cls]} · ${sig.code} · ` + t.stat(b.length, seqs.length);
       $("again").hidden = false; $("again").textContent = t.again; $("go").textContent = t.next;
       drawBranch(seqs, N - 1);
       drawPrint("print", print, 1, 1, sig);
@@ -676,38 +672,33 @@ function paint() {
     }
   } else {
     $("back").hidden = false; $("back").textContent = t.back;
-    $("again").hidden = true; $("go").textContent = t.newTarget;
-    $("legend").textContent = t.legend;
-    $("kHw").textContent = t.kHw; $("kClock").textContent = t.kClock; $("kNoise").textContent = t.kNoise;
+    $("again").hidden = true; $("go").textContent = t.reset;
+    $("goal").textContent = t.goal;
     paintDis();
   }
 }
 
 $("go").addEventListener("click", () => {
-  if (state.screen === "dis") { newTarget(); compute(); return; }
+  if (state.screen === "dis") { SW.forEach((k) => (dis[k] = false)); compute(); return; }
   if (state.phase === "done") enterDisguise(); else start();
 });
 $("again").addEventListener("click", start);
 $("back").addEventListener("click", () => { state.screen = "seal"; paint(); });
-$("chips").addEventListener("click", (e) => {
-  const b = e.target.closest(".chip"); if (!b) return;
-  const i = +b.dataset.i; dis.modes[i] = (dis.modes[i] + 1) % 3; schedule(0);
-});
-$("hw").addEventListener("change", (e) => { dis.hw = e.target.checked; schedule(); });
-$("clock").addEventListener("change", (e) => { dis.clock = e.target.checked; schedule(); });
-$("noise").addEventListener("input", (e) => { dis.noise = +e.target.value; schedule(200); });
-$("howBtn").addEventListener("click", () => openSheet("about"));
+SW.forEach((k) => $(`sw-${k}`).addEventListener("click", () => { dis[k] = !dis[k]; schedule(); }));
+$("howBtn").addEventListener("click", openSheet);
 $("howClose").addEventListener("click", () => { $("how").hidden = true; });
 $("how").addEventListener("click", (e) => { if (e.target.id === "how") $("how").hidden = true; });
 addEventListener("keydown", (e) => { if (e.key === "Escape") $("how").hidden = true; });
 $("lang").addEventListener("click", () => {
   lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem("ulp.lang", lang); } catch {}
-  if (state.screen === "dis" && dis.now) dis.obs = observe(state.mem, { fns: FUNCS.map(([name], i) => noisy(fnOf(name, dis.modes[i]), (dis.noise / 100) * 0.8)), modes: dis.modes, hw: dis.hw, clock: dis.clock });
+  if (state.screen === "dis" && dis.now) { compute(); }
   paint();
-  if (!$("how").hidden) openSheet($("howTitle").textContent === T[lang === "en" ? "ja" : "en"].rulesTitle ? "rules" : "about");
+  if (!$("how").hidden) openSheet();
 });
 const ro = new ResizeObserver(() => { if (state.phase !== "run") paint(); });
 ro.observe(document.body);
+const ro2 = new ResizeObserver(() => { if (state.screen === "dis") paintDis(); });
+ro2.observe($("mine"));
 document.fonts?.ready.then(paint);
 paint();
 
