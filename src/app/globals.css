@@ -43,7 +43,7 @@ footer .btns button{white-space:nowrap}
 .stat{margin:0;font-size:13px;color:var(--mute);min-height:20px}
 
 .sheet{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:16px;background:rgba(8,11,14,.6);backdrop-filter:blur(3px)}
-.sheet .card{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:24px;display:grid;gap:12px;--c:16px;--panel:rgba(20,26,32,.94)}
+.sheet .card{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:24px;display:grid;gap:12px;--c:0px;--panel:rgba(20,26,32,.96)}
 .sheet h2{margin:0;font-size:18px}
 .sheet h3{margin:8px 0 0;font-size:14px}
 .sheet p,.sheet li{margin:0;font-size:14px;line-height:1.6}
@@ -124,3 +124,19 @@ footer{justify-content:flex-end}
 /* keep the layout still between phases: the lead always reserves two lines */
 .lead{min-height:3.1em;display:grid;align-items:center}
 .stat{display:none}
+
+/* the tracker shows one number: how much of you still shows */
+.trow b{font-family:var(--font-display),var(--font-sans),sans-serif;font-weight:800;font-size:30px;line-height:30px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dd{min-height:0;white-space:nowrap}
+.track .bar{height:3px;background:rgba(236,235,230,.14);overflow:hidden}
+.track .bar i{display:block;height:100%;width:0;transition:width .25s}
+/* the escape */
+.esc .card{gap:16px;text-align:center}
+.esc h2{font-family:var(--font-display),var(--font-sans),sans-serif;font-weight:800;font-size:44px;line-height:44px;letter-spacing:-.02em}
+.esct{margin:0;font-size:12px;color:var(--mute)}
+.escv{display:grid;grid-template-columns:repeat(4,1fr);margin:0;padding:12px 0;list-style:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.escv li{display:grid;gap:2px}
+.escv span{font-size:11px;color:var(--mute)}
+.escv b{font-family:var(--font-display),var(--font-sans),sans-serif;font-weight:800;font-size:28px;line-height:32px}
+#escBody{display:grid;gap:8px;text-align:left}
+.escb{display:flex;gap:8px;justify-content:center}

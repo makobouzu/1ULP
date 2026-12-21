@@ -23,7 +23,7 @@ const T = {
       other: "It now thinks you are another device.\nBut you overdid it, and you stand out.",
       lost: "You got away.\nTo the tracker you look like any other device.",
     },
-    status: { you: "found you", other: "another device", lost: "lost you" },
+    status: { you: "you still show", lost: "lost you" },
     tags: { maths: "calculation habit", hw: "machine habit", speed: "speed", odd: "suspicious" },
     ev: {
       hw: "Same GPU and sound habits as before.",
@@ -43,10 +43,18 @@ const T = {
     ],
     win: "Your seal no longer points to you.",
     leadMade: "This is your device's seal.",
-    chase: "Call the tracker",
+    chase: "Escape the tracker",
+    esc: {
+      title: "ESCAPED",
+      time: (m, n) => `${m} · ${n} turns of the dials`,
+      body: [
+        "These four values were decided by your device's own rounding errors. On another device the right answer is somewhere else entirely.",
+        "The tracker can no longer tell you apart. In exchange, the habits that made your device itself are gone.",
+      ],
+    },
     why: { you: "Something still shows.", other: "A dial is turned too far.", lost: "The right setting is decided by each device's own rounding error." },
     verdict: { bare: "shows", ok: "just right", odd: "too much" },
-    dials: [["Maths", "swap for exact maths"], ["Noise", "wobble the answers"], ["Clock", "blur the timing"], ["Machine", "mask GPU and sound"]],
+    dials: [["Maths", "make it exact"], ["Noise", "wobble answers"], ["Clock", "blur timing"], ["Machine", "hide quirks"]],
     tracker: "Tracker", locked: "locked on you", lost: "lost you",
     about: "1 ULP",
     aboutBody: [
@@ -73,7 +81,7 @@ const T = {
       other: "別の端末だと思わせました。\nでも、やりすぎて目立っています。",
       lost: "逃げきりました。\n追跡者には、どこにでもある端末に見えています。",
     },
-    status: { you: "あなたを特定", other: "別の端末と判断", lost: "見失った" },
+    status: { you: "ばれている", lost: "見失った" },
     tags: { maths: "計算のくせ", hw: "機械のくせ", speed: "速さ", odd: "あやしい" },
     ev: {
       hw: "GPUと音のくせが、さっきと同じ。",
@@ -93,10 +101,18 @@ const T = {
     ],
     win: "あなたの印は、もうあなたを指していません。",
     leadMade: "これがあなたの端末の印です。",
-    chase: "追跡者を呼ぶ",
+    chase: "追跡から逃げる",
+    esc: {
+      title: "ESCAPED",
+      time: (m, n) => `${m} · ダイアル操作 ${n}回`,
+      body: [
+        "この4つの値は、あなたの端末の丸め誤差から決まっていました。別の端末では、正解はまったく違う場所にあります。",
+        "追跡者はもう、あなたを見分けられません。そのかわり、あなたの端末らしさは消えました。",
+      ],
+    },
     why: { you: "まだ見えているところがあります。", other: "回しすぎたダイアルがあります。", lost: "ちょうどいい値は、端末ごとの丸め誤差で決まります。" },
     verdict: { bare: "ばれる", ok: "ちょうど", odd: "やりすぎ" },
-    dials: [["計算", "正確な計算に置きかえる"], ["ノイズ", "答えをわざとゆらす"], ["時計", "時間を粗く測らせる"], ["機械", "GPUと音のくせを消す"]],
+    dials: [["計算", "正確にする"], ["ノイズ", "答えをゆらす"], ["時計", "時間をぼかす"], ["機械", "くせを消す"]],
     tracker: "追跡者", locked: "あなたを捕捉中", lost: "見失った",
     about: "1 ULP",
     aboutBody: [
@@ -560,7 +576,7 @@ const DUR = 7000, RING = 900;
 
 // the four dials: real anti-fingerprinting tactics, each 0–100
 const DIALS = ["maths", "noise", "clock", "hw"];
-const dis = { maths: 0, noise: 0, clock: 0, hw: 0, now: null, win: null, raf: 0, busy: 0 };
+const dis = { t0: 0, moves: 0, maths: 0, noise: 0, clock: 0, hw: 0, now: null, win: null, raf: 0, busy: 0 };
 
 async function prepare() {
   const seqs = runSequences(FUNCS.map(([name]) => Math[name]));
@@ -622,12 +638,15 @@ function compute() {
   const seqs = runSequences(fns);
   const hwT = `${state.gpu}|${Math.round(dis.hw / 12)}`;
   const sig = sigOf(seqs, hwT, `${state.aud}|${Math.round(dis.hw / 12)}`);
-  const verdict = Object.fromEntries(DIALS.map((k) => [k, judge(dis[k], W[k])]));
-  const vals = Object.values(verdict);
-  const status = vals.includes("bare") ? "you" : vals.includes("odd") ? "other" : "lost";
-  dis.now = { seqs, sig, print: makePrint(sig, seqs), verdict, status };
+  // how much of you still shows: each dial counts by how far it is from its right setting, either way
+  const off = DIALS.map((k) => Math.min(1, Math.max(0, Math.abs(dis[k] - W[k]) - WIDTH) / 36));
+  const exposed = Math.ceil((100 * off.reduce((a, b) => a + b, 0)) / DIALS.length);
+  const status = exposed > 0 ? "you" : "lost";
+  const was = dis.now && dis.now.status;
+  dis.now = { seqs, sig, print: makePrint(sig, seqs), exposed, status };
   paintPlay();
   reticle();
+  if (status === "lost" && was === "you") setTimeout(showEscape, 700);
 }
 // drags call this many times a second; draw at most once per frame
 const schedule = () => { if (dis.busy) return; dis.busy = requestAnimationFrame(() => { dis.busy = 0; compute(); }); };
@@ -653,18 +672,16 @@ function paintPlay() {
   drawBranch(now.seqs, N - 1);
   $("tLab").textContent = t.tracker;
   $("tState").textContent = t.status[now.status];
-  $("tVal").textContent = now.status === "you" ? state.sig.code : now.status === "other" ? now.sig.code : "------";
+  $("tVal").textContent = `${now.exposed}%`;
+  $("tBar").style.width = `${now.exposed}%`;
   $("track").dataset.status = now.status;
-  $("why").textContent = t.why[now.status];
   $("lead").textContent = t.lead[now.status];
   DIALS.forEach((k, i) => {
-    const el = $(`dial-${k}`), v = now.verdict[k];
+    const el = $(`dial-${k}`);
     el.setAttribute("aria-valuenow", String(dis[k]));
-    el.setAttribute("aria-valuetext", `${dis[k]} · ${t.verdict[v]}`);
-    el.querySelector(".kv").innerHTML = dialSvg(dis[k], v);
+    el.querySelector(".kv").innerHTML = dialSvg(dis[k], "");
     el.querySelector(".dl").textContent = t.dials[i][0];
     el.querySelector(".dd").textContent = t.dials[i][1];
-    const st = el.querySelector(".ds"); st.textContent = t.verdict[v]; st.dataset.v = v;
   });
 }
 
@@ -678,20 +695,31 @@ function reticle() {
   g.strokeStyle = g.fillStyle = css("--ink"); g.lineWidth = 1.2;
   g.font = `400 10px ${MONO}`; g.textBaseline = "bottom"; g.textAlign = "left";
   if (st === "lost") { g.globalAlpha = 0.6; g.textAlign = "center"; g.fillText("NO MATCH", cx, cy - r - 4); g.globalAlpha = 1; return; }
-  g.setLineDash(st === "other" ? [4, 3] : []);
   for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
     g.beginPath(); g.moveTo(cx + sx * r, cy + sy * (r - L)); g.lineTo(cx + sx * r, cy + sy * r); g.lineTo(cx + sx * (r - L), cy + sy * r); g.stroke();
   }
-  g.setLineDash([]);
-  g.fillText(st === "you" ? `MATCH ${state.sig.code}` : `NEW ID ${dis.now.sig.code}`, cx - r, cy - r - 4);
+  g.fillText(`TRACKING · ${dis.now.exposed}%`, cx - r, cy - r - 4);
 }
 
 function chase() {
   state.phase = "chase";
   dis.win = windows();
   DIALS.forEach((k) => (dis[k] = 0));
+  dis.t0 = performance.now(); dis.moves = 0;
   paint();
   compute();
+}
+
+// the moment you get away: how long it took, and why your answer was yours alone
+function showEscape() {
+  if (!dis.now || dis.now.status !== "lost") return;
+  const t = T[lang], sec = Math.round((performance.now() - dis.t0) / 1000);
+  $("escTitle").textContent = t.esc.title;
+  $("escTime").textContent = t.esc.time(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`, dis.moves);
+  $("escVals").innerHTML = DIALS.map((k, i) => `<li><span>${t.dials[i][0]}</span><b>${dis[k]}</b></li>`).join("");
+  $("escBody").innerHTML = t.esc.body.map((x) => `<p>${x}</p>`).join("");
+  $("escSave").textContent = t.save; $("escClose").textContent = t.close;
+  $("esc").hidden = false;
 }
 
 function openSheet() {
@@ -710,19 +738,16 @@ function saveSeal() {
   const g = out.getContext("2d");
   g.fillStyle = "#121820"; g.fillRect(0, 0, W, H);
   const seal = document.createElement("canvas"); seal.width = W; seal.height = 960;
-  drawPrintOn(seal.getContext("2d"), W, 960, state.print, 1, 1, state.sig, "--seal", notesOf(state.seqs), "FIG. 1");
+  drawPrintOn(seal.getContext("2d"), W, 960, state.print, 1, 1, state.sig);
   g.drawImage(seal, 0, 150);
   const disp = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif";
   g.fillStyle = css("--ink"); g.textBaseline = "alphabetic"; g.textAlign = "left";
   g.font = `800 64px ${disp}`; g.fillText("1 ULP", M, M + 52);
   g.fillStyle = css("--red"); g.font = `400 20px ${MONO}`; g.textAlign = "right";
   g.fillText(new Date().toISOString().slice(0, 10), W - M, M + 46);
-  const first = state.seqs.filter((q) => q.k >= 0);
-  g.textAlign = "left"; g.fillStyle = css("--ink"); g.font = `500 44px ${MONO}`;
-  g.fillText(state.sig.code, M, H - M - 92);
-  g.fillStyle = css("--mute"); g.font = `400 22px ${MONO}`;
-  g.fillText(`${T.en.classes[state.print.cls].toUpperCase()} · ${first.length}/${state.seqs.length} FUNCTIONS PARTED · ${first.map((q) => q.name).join(" ")}`.slice(0, 80), M, H - M - 52);
-  g.fillText("makobouzu (Makoto Amano) · 1ulp-jp.vercel.app", M, H - M - 14);
+  g.textAlign = "left"; g.fillStyle = css("--mute"); g.font = `400 22px ${MONO}`;
+  g.fillText("makobouzu (Makoto Amano)", M, H - M - 44);
+  g.fillText("https://1ulp-jp.vercel.app", M, H - M - 10);
   out.toBlob(async (blob) => {
     if (!blob) return;
     const name = `1ULP-${state.sig.code}.png`, file = new File([blob], name, { type: "image/png" });
@@ -775,6 +800,8 @@ DIALS.forEach((k) => {
   const el = $(`dial-${k}`);
   let drag = null;
   const set = (v) => { const nv = Math.max(0, Math.min(100, Math.round(v))); if (nv !== dis[k]) { dis[k] = nv; schedule(); } };
+  el.addEventListener("pointerup", () => { dis.moves = (dis.moves || 0) + 1; });
+  el.addEventListener("keyup", () => { dis.moves = (dis.moves || 0) + 1; });
   el.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, v: dis[k] }; el.setPointerCapture(e.pointerId); e.preventDefault(); });
   el.addEventListener("pointermove", (e) => { if (drag) set(drag.v + ((e.clientX - drag.x) - (e.clientY - drag.y)) * 0.45); });
   const end = () => { drag = null; };
@@ -787,9 +814,12 @@ DIALS.forEach((k) => {
 });
 $("howBtn").addEventListener("click", openSheet);
 $("save").addEventListener("click", saveSeal);
+$("escSave").addEventListener("click", saveSeal);
+$("escClose").addEventListener("click", () => { $("esc").hidden = true; });
+$("esc").addEventListener("click", (e) => { if (e.target.id === "esc") $("esc").hidden = true; });
 $("howClose").addEventListener("click", () => { $("how").hidden = true; });
 $("how").addEventListener("click", (e) => { if (e.target.id === "how") $("how").hidden = true; });
-addEventListener("keydown", (e) => { if (e.key === "Escape") $("how").hidden = true; });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { $("how").hidden = true; $("esc").hidden = true; } });
 $("lang").addEventListener("click", () => {
   lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem("ulp.lang", lang); } catch {}
   paint();
