@@ -48,8 +48,8 @@ const T = {
       title: "ESCAPED",
       time: (m, n) => `${m} · ${n} turns of the dials`,
       body: [
-        "What gave you away was the way your device is slightly wrong.",
-        "To get away, you gave up being wrong.",
+        "What gave you away\nwas the way your device is slightly wrong.",
+        "Having given that up,\nyour device is now no one in particular.",
       ],
     },
     why: { you: "Something still shows.", other: "A dial is turned too far.", lost: "The right setting is decided by each device's own rounding error." },
@@ -108,8 +108,8 @@ const T = {
       title: "ESCAPED",
       time: (m, n) => `${m} · ダイアル操作 ${n}回`,
       body: [
-        "あなたを見分けていたのは、端末がわずかに間違える、その癖でした。",
-        "逃げきるために、あなたはその間違いを手放しました。",
+        "あなたを見分けていたのは、\n端末がわずかに間違える癖でした。",
+        "その癖を手放したいま、\nあなたは誰でもない端末になりました。",
       ],
     },
     why: { you: "まだ見えているところがあります。", other: "回しすぎたダイアルがあります。", lost: "ちょうどいい値は、端末ごとの丸め誤差で決まります。" },
