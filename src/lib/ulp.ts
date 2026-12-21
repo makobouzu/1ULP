@@ -19,7 +19,7 @@ const T = {
     classes: ["Arch", "Loop", "Whorl"],
     ring: "DEVICE VERIFIED · NO PERSONAL DATA · ",
     lead: {
-      you: "The tracker has found you.\nTurn the four dials and get away.",
+      you: "The tracker has found you by your seal.\nLook like any other device, and you get away.",
       other: "It now thinks you are another device.\nBut you overdid it, and you stand out.",
       lost: "You got away.\nTo the tracker you look like any other device.",
     },
@@ -42,7 +42,7 @@ const T = {
       ["Machine", "GPU and sound habits", ["as is", "shake", "hide"]],
     ],
     win: "Your seal no longer points to you.",
-    leadMade: "This is your device's seal.",
+    leadMade: "This is your device's seal.\nWebsites can recognise you by it.",
     chase: "Escape the tracker",
     esc: {
       title: "ESCAPED",
@@ -60,7 +60,7 @@ const T = {
     aboutBody: [
       "We trust a computer's answers to be correct, and the same everywhere. Yet a computer cannot hold even a number like 0.1 exactly; it rounds it to the nearest value it can store. The tiny gap this leaves is rounding error: inside a computer, 0.1 + 0.2 comes out as 0.30000000000000004.",
       "How that gap shows up differs slightly from one device to the next. Carrying no name and no face, the small difference is still enough to tell devices apart, and it is used by techniques that follow people across the web, known as fingerprinting.",
-      "This work draws the rounding error of your device as a seal and invites you to escape from it. To get away from an invisible identifier, what do we have to give up?",
+      "This work draws the rounding error of your device as a seal. The tracker on the screen stands for the programs hidden in websites that follow people this way: it looks for you by your seal alone. To escape is to turn your device into one that cannot be told from countless others, using measures real browsers take. To get away from an invisible identifier, what do we have to give up?",
     ],
     creditTitle: "Credit",
     close: "Close",
@@ -78,7 +78,7 @@ const T = {
     classes: ["弓状紋", "蹄状紋", "渦状紋"],
     ring: "DEVICE VERIFIED · NO PERSONAL DATA · ",
     lead: {
-      you: "追跡者に見つかりました。\n4つのダイアルを回して、逃げきってください。",
+      you: "追跡者が、印からあなたを見つけました。\nほかの端末と見分けがつかなくなれば、逃げきれます。",
       other: "別の端末だと思わせました。\nでも、やりすぎて目立っています。",
       lost: "逃げきりました。\n追跡者には、どこにでもある端末に見えています。",
     },
@@ -101,7 +101,7 @@ const T = {
       ["機械のくせ", "GPUと音の処理のくせ", ["そのまま", "ゆらす", "隠す"]],
     ],
     win: "あなたの印は、もうあなたを指していません。",
-    leadMade: "これがあなたの端末の印です。",
+    leadMade: "これがあなたの端末の印です。\nウェブサイトは、この印であなたを見分けます。",
     chase: "追跡から逃げる",
     esc: {
       title: "ESCAPED",
@@ -119,7 +119,7 @@ const T = {
     aboutBody: [
       "私たちは計算機の答えを、どこでも同じ、正しいものとして信頼している。しかし計算機は 0.1 のような数さえ正確には扱えず、表せる中で最も近い値に丸めている。この丸めが生むわずかなずれが、丸め誤差である。たとえば計算機の中では、0.1 + 0.2 は 0.30000000000000004 になる。",
       "そのずれの現れ方は、端末ごとにわずかに異なる。名前も顔も含まないこの小さな差異は、端末を見分ける手がかりとなり、ウェブ上で人を追跡する技術(フィンガープリンティング)にも用いられている。",
-      "本作品は、あなたの端末が持つ丸め誤差を一つの印として描き出し、その印から逃れることを鑑賞者に促す。見えない識別子から逃れるために、私たちは何を手放さなければならないのか。",
+      "本作品は、あなたの端末が持つ丸め誤差を一つの印として描き出す。画面に現れる追跡者は、ウェブサイトに埋め込まれ、こうした差異から人を見分ける追跡プログラムの写し身であり、印だけを手がかりにあなたの端末を探し続ける。鑑賞者は、実際のブラウザが用いる対策を手がかりに、自らの端末を無数の端末と見分けのつかないものへと変え、追跡からの逃走を試みる。見えない識別子から逃れるために、私たちは何を手放さなければならないのか。",
     ],
     creditTitle: "クレジット",
     close: "閉じる",
