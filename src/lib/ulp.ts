@@ -42,7 +42,7 @@ const T = {
       ["Machine", "GPU and sound habits", ["as is", "shake", "hide"]],
     ],
     win: "Your seal no longer points to you.",
-    leadMade: "This is your device's seal.\nNo name, no face, yet it tells your device apart.",
+    leadMade: "This is your device's seal.",
     chase: "Call the tracker",
     why: { you: "Something still shows.", other: "A dial is turned too far.", lost: "The right setting is decided by each device's own rounding error." },
     verdict: { bare: "shows", ok: "just right", odd: "too much" },
@@ -92,7 +92,7 @@ const T = {
       ["機械のくせ", "GPUと音の処理のくせ", ["そのまま", "ゆらす", "隠す"]],
     ],
     win: "あなたの印は、もうあなたを指していません。",
-    leadMade: "これがあなたの端末の印です。\n名前も顔もないのに、端末を見分けられます。",
+    leadMade: "これがあなたの端末の印です。",
     chase: "追跡者を呼ぶ",
     why: { you: "まだ見えているところがあります。", other: "回しすぎたダイアルがあります。", lost: "ちょうどいい値は、端末ごとの丸め誤差で決まります。" },
     verdict: { bare: "ばれる", ok: "ちょうど", odd: "やりすぎ" },
@@ -306,6 +306,9 @@ function makePrint(sig, seqs) { // sig: {h1, h2} · seqs: [{k, dir}] one per fun
     pts.forEach(([x, y], n) => { const c = cell(x, y); const l = grid.get(c) || []; l.push({ x, y, l: me, n }); grid.set(c, l); });
     lines.push(pts);
   }
+  // grow from the core outwards, so the seal keeps its round outline while it forms
+  const mid = (L) => { const [x, y] = L[L.length >> 1]; return (x - 0.5) ** 2 + (y - 0.5) ** 2; };
+  lines.sort((p, q) => mid(p) - mid(q));
   return { cls, lines };
 }
 
@@ -485,7 +488,7 @@ function drawPrintOn(g, w, h, print, shown, ring, sig, colour = "--seal", notes 
     });
     g.globalAlpha = 1;
   }
-  if (!print.lines.length && ring <= 0) { // before anything is drawn: an empty figure
+  if (ring <= 0) { // until the seal is sealed: its outline, dashed
     g.globalAlpha = 0.5; g.lineWidth = 1; g.setLineDash([3, 5]);
     g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
   }
@@ -648,7 +651,6 @@ function paintPlay() {
   if (!now) return;
   drawPrint("print", now.print, 1, 1, now.sig);
   drawBranch(now.seqs, N - 1);
-  $("stat").textContent = t.stat(now.seqs.filter((s) => s.k >= 0).length, now.seqs.length);
   $("tLab").textContent = t.tracker;
   $("tState").textContent = t.status[now.status];
   $("tVal").textContent = now.status === "you" ? state.sig.code : now.status === "other" ? now.sig.code : "------";
@@ -748,10 +750,10 @@ function paint() {
     drawBranch(FUNCS.map(([name]) => ({ name, k: -1, ya: new Float32Array(N), yb: new Float32Array(N) })), 0);
   } else if (ph === "run") {
     $("lead").textContent = t.leadRun; $("stat").textContent = ""; $("go").textContent = t.start;
+    drawPrint("print", { lines: [], cls: 0 }, 0, 0, { code: "" });
   } else if (ph === "made") {
     const { seqs, print, sig } = state;
     $("lead").textContent = t.leadMade;
-    $("stat").textContent = `${t.classes[print.cls]} · ${sig.code} · ` + t.stat(seqs.filter((s) => s.k >= 0).length, seqs.length);
     $("go").textContent = t.chase;
     drawBranch(seqs, N - 1);
     drawPrint("print", print, 1, 1, sig);

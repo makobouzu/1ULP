@@ -120,3 +120,7 @@ footer{justify-content:flex-end}
 @media (min-width:820px){.kv{width:84px;height:84px}.dd{font-size:11px}}
 @media (max-width:819px){.stage[data-phase=chase] .lead{font-size:14px;line-height:20px}}
 .app:has(.stage[data-phase=run]) footer{visibility:hidden}
+
+/* keep the layout still between phases: the lead always reserves two lines */
+.lead{min-height:3.1em;display:grid;align-items:center}
+.stat{display:none}
