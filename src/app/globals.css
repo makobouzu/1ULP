@@ -83,3 +83,24 @@ footer .btns button{white-space:nowrap}
 .sw[aria-pressed=true] .ds{color:#c3ced7}
 .sw[aria-pressed=true] .st{color:var(--ink)}
 @media (min-width:820px){.dis{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:24px}.goal{grid-column:1/-1}.duo{grid-row:2/4}.track{grid-column:2;grid-row:2}.sws{grid-column:2;grid-row:3;align-content:start}.duo .bdev canvas{height:min(22dvh,200px)}.duo figure.you{height:auto;grid-template-rows:auto auto;align-content:center}.duo .you .stack{height:min(56dvh,460px)}}
+
+/* ---- patent drawing × editorial: navy-black paper, white line work, one red */
+:root{--ink:#ecebe6;--mute:#8b9099;--line:rgba(236,235,230,.42);--seal:#ecebe6;--target:#a3abb4;--ideal:rgba(236,235,230,.16);--red:#e2473a;--c:0px;--card:rgba(17,22,29,.84)}
+body{background:radial-gradient(ellipse 90% 80% at 50% 40%,#1a222c 0%,#121820 60%,#0d1117 100%) fixed,#121820}
+body::before{opacity:.28}
+body::after{display:none}
+header h1{font-family:var(--font-display),var(--font-sans),sans-serif;font-weight:800;font-size:28px;line-height:32px;letter-spacing:-.02em}
+header h1 small{font-family:var(--font-mono),monospace;font-weight:400;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);vertical-align:top}
+.go{background:var(--ink);color:#11161d;font-weight:600}
+.ghost{--panel:rgba(13,17,23,.7)}
+.lbl{color:var(--ink)}
+.track .bar i{background:var(--red);box-shadow:none}
+.trow b{font-family:var(--font-display),var(--font-sans),sans-serif;font-weight:800;font-size:28px;line-height:28px;letter-spacing:-.02em}
+.track:not(.lost) .tstate{color:var(--red)}
+.tags li{border-color:rgba(236,235,230,.16);color:rgba(236,235,230,.34)}
+.tags li.on{border-color:var(--red);color:var(--red);box-shadow:none}
+.sw[aria-pressed=true]{background:var(--ink);--panel:#222b36}
+.sw .st{color:var(--mute)}
+.sw[aria-pressed=true] .st{color:var(--red)}
+.duo figcaption{text-transform:uppercase;letter-spacing:.1em;font-size:11px}
+.goal{font-size:13px;color:var(--mute)}

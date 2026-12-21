@@ -414,10 +414,12 @@ const probe = document.createElement("i"); probe.style.display = "none"; documen
 const css = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
 const fit = (cv) => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); return { g, w: r.width, h: r.height }; };
 
-function drawPrint(id, print, shown, ring, sig, colour = "--seal") {
+// notes: [{i, text}] drawn as patent-style leader lines from the print to numbered labels
+function drawPrint(id, print, shown, ring, sig, colour = "--seal", notes = null, fig = "") {
   const { g, w, h } = fit($(id));
   if (!w || !h) return;
-  const S = Math.min(w, h) * 0.96, ox = (w - S) / 2, oy = (h - S) / 2;
+  if (notes && w < 320) notes = null; // too narrow for leader lines
+  const S = Math.min(h, w - (notes && notes.length ? 112 : 0)) * (notes ? 0.86 : 0.96), ox = (w - S) / 2, oy = (h - S) / 2;
   const ink = css(colour);
   g.clearRect(0, 0, w, h);
   const cx = ox + S / 2, cy = oy + S / 2, rad = S * 0.45;
@@ -465,6 +467,26 @@ function drawPrint(id, print, shown, ring, sig, colour = "--seal") {
     });
     g.globalAlpha = 1;
   }
+  if (!print.lines.length && ring <= 0) { // before anything is drawn: an empty figure
+    g.globalAlpha = 0.5; g.lineWidth = 1; g.setLineDash([3, 5]);
+    g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+  }
+  const lab = Math.max(9, Math.min(12, S * 0.032));
+  if (notes && shown > 0) {
+    g.lineWidth = 0.8; g.font = `400 ${lab}px ${MONO}`; g.textBaseline = "middle";
+    notes.forEach(({ i, text }) => {
+      const a = -Math.PI / 2 + (i / 12) * Math.PI * 2 + 0.12;
+      const x0 = cx + Math.cos(a) * inner * 0.3, y0 = cy + Math.sin(a) * inner * 0.34;
+      const r1 = rad + S * 0.07, x1 = cx + Math.cos(a) * r1, y1 = cy + Math.sin(a) * r1;
+      const right = Math.cos(a) >= 0, tw = g.measureText(text).width;
+      let x2 = x1 + (right ? 10 : -10);
+      if (right && x2 + 4 + tw > w - 2) x2 = w - 6 - tw; if (!right && x2 - 4 - tw < 2) x2 = tw + 6;
+      g.beginPath(); g.arc(x0, y0, 1.6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineTo(x2, y1); g.stroke();
+      g.textAlign = right ? "left" : "right"; g.fillText(text, x2 + (right ? 4 : -4), y1);
+    });
+  }
+  if (fig) { g.font = `500 ${lab + 2}px ${MONO}`; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(fig, cx, Math.min(h - 4, oy + S + lab * 2.6)); }
 }
 
 function drawBranch(seqs, upto) {
@@ -508,6 +530,8 @@ function showBits(s) {
     `<div>${s.name} · step ${s.k} · ${s.gap} ULP</div>`;
 }
 
+const notesOf = (seqs) => seqs.map((q, i) => (q.k >= 0 ? { i, text: `${String(i + 1).padStart(2, "0")} ${q.name}` } : null)).filter(Boolean);
+
 // ------------------------------------------------------------------ act 1: the seal
 let state = { screen: "seal", phase: "idle", seqs: null, sig: null, print: null, mem: null, t0: 0, raf: 0 };
 const DUR = 7000, RING = 900;
@@ -529,7 +553,7 @@ function frame(now) {
   const branchedNow = seqs.filter((s) => s.k >= 0 && s.k <= upto).length;
   const total = Math.max(1, seqs.filter((s) => s.k >= 0).length);
   const grow = Math.min(1, 0.15 * f + 0.85 * (branchedNow / total) * f + (f >= 1 ? 1 : 0));
-  drawPrint("print", print, grow, t > DUR ? (t - DUR) / RING : 0, sig);
+  drawPrint("print", print, grow, t > DUR ? (t - DUR) / RING : 0, sig, "--seal", notesOf(seqs.filter((q) => q.k <= upto)).length ? notesOf(seqs.map((q) => (q.k <= upto ? q : { ...q, k: -1 }))) : [], "FIG. 1");
   showBits(seqs.filter((s) => s.k >= 0 && s.k <= upto).sort((a, b) => b.k - a.k)[0]);
   if (t < DUR + RING) state.raf = requestAnimationFrame(frame);
   else { state.phase = "done"; paint(); }
@@ -578,10 +602,10 @@ setInterval(() => { if (state.screen === "dis" && dis.noise && !document.hidden)
 function paintDis() {
   const t = T[lang], now = dis.now;
   if (!now) return;
-  drawPrint("mine", now.print, 1, 1, now.sig);
+  drawPrint("mine", now.print, 1, 1, now.sig, "--seal", notesOf(now.seqs));
   drawPrint("target", dis.B.print, 1, 1, dis.B.sig, "--target");
-  $("mineCap").textContent = t.you;
-  $("targetCap").innerHTML = `<b>${t.b}</b><span>${t.match(now.match)}</span>`;
+  $("mineCap").textContent = `FIG. 2 — ${t.you}`;
+  $("targetCap").innerHTML = `<b>FIG. 3 — ${t.b}</b><span>${t.match(now.match)}</span>`;
   const c = dis.obs.conf, lost = c < 20;
   $("tLab").textContent = t.tracker;
   $("tState").textContent = lost ? t.lost : t.locked;
@@ -610,7 +634,7 @@ function reticle(now) {
   P.x += (tx - P.x) * 0.06; P.y += (ty - P.y) * 0.06; P.s += ((0.62 + (1 - c) * 0.5) - P.s) * 0.06;
   const cx = w / 2 + P.x, cy = h / 2 + P.y, r = (S / 2) * P.s, L = r * 0.28;
   g.clearRect(0, 0, w, h);
-  g.strokeStyle = css("--ink"); g.fillStyle = css("--ink");
+  g.strokeStyle = css("--red"); g.fillStyle = css("--red");
   g.globalAlpha = lost ? 0.35 : 0.55 + 0.45 * c;
   g.lineWidth = 1.2; g.setLineDash(lost ? [3, 4] : []);
   for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -656,7 +680,7 @@ function paint() {
     if (state.phase === "idle") {
       $("lead").textContent = t.lead0; $("stat").textContent = ""; $("bits").innerHTML = "";
       $("again").hidden = true; $("go").textContent = t.start;
-      drawPrint("print", { lines: [], cls: 0 }, 0, 0, { code: "" });
+      drawPrint("print", { lines: [], cls: 0 }, 0, 0, { code: "" }, "--seal", null, "FIG. 1");
       drawBranch(FUNCS.map(([name]) => ({ name, k: -1, ya: new Float32Array(N), yb: new Float32Array(N) })), 0);
     } else if (state.phase === "run") {
       $("again").hidden = true; $("go").textContent = t.start; $("stat").textContent = "";
@@ -667,7 +691,7 @@ function paint() {
       $("stat").textContent = `${t.classes[print.cls]} · ${sig.code} · ` + t.stat(b.length, seqs.length);
       $("again").hidden = false; $("again").textContent = t.again; $("go").textContent = t.next;
       drawBranch(seqs, N - 1);
-      drawPrint("print", print, 1, 1, sig);
+      drawPrint("print", print, 1, 1, sig, "--seal", notesOf(seqs), "FIG. 1");
       showBits(b[0]);
     }
   } else {
