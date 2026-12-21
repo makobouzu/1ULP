@@ -48,8 +48,8 @@ const T = {
       title: "ESCAPED",
       time: (m, n) => `${m} · ${n} turns of the dials`,
       body: [
-        "These four values were decided by your device's own rounding errors. On another device the right answer is somewhere else entirely.",
-        "The tracker can no longer tell you apart. In exchange, the habits that made your device itself are gone.",
+        "What gave you away was the way your device is slightly wrong.",
+        "To get away, you gave up being wrong.",
       ],
     },
     why: { you: "Something still shows.", other: "A dial is turned too far.", lost: "The right setting is decided by each device's own rounding error." },
@@ -107,8 +107,8 @@ const T = {
       title: "ESCAPED",
       time: (m, n) => `${m} · ダイアル操作 ${n}回`,
       body: [
-        "この4つの値は、あなたの端末の丸め誤差から決まっていました。別の端末では、正解はまったく違う場所にあります。",
-        "追跡者はもう、あなたを見分けられません。そのかわり、あなたの端末らしさは消えました。",
+        "あなたを見分けていたのは、端末がわずかに間違える、その癖でした。",
+        "逃げきるために、あなたはその間違いを手放しました。",
       ],
     },
     why: { you: "まだ見えているところがあります。", other: "回しすぎたダイアルがあります。", lost: "ちょうどいい値は、端末ごとの丸め誤差で決まります。" },
@@ -720,7 +720,7 @@ function showEscape() {
   $("escTime").textContent = t.esc.time(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`, dis.moves);
   $("escVals").innerHTML = DIALS.map((k, i) => `<li><span>${t.dials[i][0]}</span><b>${dis[k]}</b></li>`).join("");
   $("escBody").innerHTML = t.esc.body.map((x) => `<p>${x}</p>`).join("");
-  $("escSave").textContent = t.save; $("escClose").textContent = t.close;
+  $("escClose").textContent = t.close;
   $("esc").hidden = false;
 }
 
@@ -816,7 +816,6 @@ DIALS.forEach((k) => {
 });
 $("howBtn").addEventListener("click", openSheet);
 $("save").addEventListener("click", saveSeal);
-$("escSave").addEventListener("click", saveSeal);
 $("escClose").addEventListener("click", () => { $("esc").hidden = true; });
 $("esc").addEventListener("click", (e) => { if (e.target.id === "esc") $("esc").hidden = true; });
 $("howClose").addEventListener("click", () => { $("how").hidden = true; });
