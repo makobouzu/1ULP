@@ -1,164 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>1 ULP — prototype</title>
-<meta name="claude:search" content="A prototype artwork and game about rounding error. Twelve chaotic number sequences start from the same value; where this device's built-in maths rounds differently from an exactly rounded reference, the sequence branches, and the branches are drawn as a fingerprint-like ink seal that identifies the device without personal information. The player then tries to pass as a fictional device by switching how each function is computed, coarsening precision and adding noise, while an on-device tracker keeps trying to recognise them.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#121211);--card:light-dark(#fbfaf7,#1b1b1a);--ink:light-dark(#1b1b19,#ecebe6);--mute:light-dark(#6f6e68,#9a9993);--line:light-dark(#d9d7cf,#33332f);--seal:light-dark(#c8341f,#ff6a4d);--ideal:light-dark(#b9b7ae,#4a4945);--ok:light-dark(#1f7a4d,#5fd39b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden}
-.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
-.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:1040px;margin:0 auto;padding:8px 16px 12px;gap:8px}
-header{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
-header h1{margin:0;font-size:17px;font-weight:600}
-header h1 small{font-weight:400;color:var(--mute);margin-left:8px;font-size:13px}
-header nav{display:flex;gap:0}
-.lnk{background:none;border:0;padding:8px;min-height:44px;color:var(--mute);font-size:14px}
-.go{min-height:48px;padding:0 24px;border-radius:24px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:500}
-.ghost{min-height:48px;padding:0 20px;border-radius:24px;border:1px solid var(--line);background:none}
-.go:disabled{opacity:.4}
-footer{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:48px}
-footer .note{font-size:12px;color:var(--mute);margin:0}
-footer .btns{display:flex;gap:8px;margin-left:auto;flex:none}
-footer .btns button{white-space:nowrap}
-@media (max-width:519px){footer .btns button{padding:0 16px}footer .note{font-size:11px;line-height:14px}}
-</style>
-<div class="app">
-<header>
-  <h1>1 ULP <small id="sub"></small></h1>
-  <nav><button class="lnk" id="howBtn" type="button"></button><button class="lnk" id="lang" type="button"></button></nav>
-</header>
+// @ts-nocheck
+// The whole work runs in the browser: plain DOM and canvas, booted once by <Ulp />.
+let booted = false;
+export function boot() {
+  if (booted) return;
+  booted = true;
 
-<style>
-.screen{min-height:0;display:grid}
-.seal-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}
-@media (min-width:820px){.seal-stage{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}}
-.print{position:relative;min-height:0}
-.print canvas{position:absolute;inset:0;width:100%;height:100%}
-.read{display:grid;align-content:center;gap:8px;min-height:0}
-.lead{margin:0;font-size:15px;line-height:1.55;max-width:36em}
-.steps{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px;color:var(--mute)}
-.steps b{color:var(--ink);font-weight:600;margin-right:6px}
-.steps li{line-height:18px}
-.branch{width:100%;height:min(22dvh,240px);display:block}
-@media (min-width:820px){.branch{height:min(40dvh,340px)}}
-.bits{font-size:11px;line-height:16px;color:var(--mute);overflow:hidden;white-space:nowrap}
-.bits b{font-weight:500;color:var(--ink)}
-.bits i{font-style:normal;color:var(--seal);font-weight:500}
-.stat{margin:0;font-size:13px;color:var(--mute);min-height:20px}
-</style>
-<main class="screen seal-stage" id="sealScreen">
-  <div class="print"><canvas id="print" aria-label="Device seal"></canvas></div>
-  <div class="read">
-    <p class="lead" id="lead"></p>
-    <ol class="steps" id="steps"></ol>
-    <canvas id="branch" class="branch" aria-hidden="true"></canvas>
-    <div class="bits mono" id="bits"></div>
-    <p class="stat" id="stat"></p>
-  </div>
-</main>
-
-<style>
-.dis{grid-template-rows:auto auto minmax(0,1fr);gap:8px}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:center}
-.duo figure{margin:0;display:grid;gap:2px;justify-items:center}
-.duo canvas{width:100%;height:min(22dvh,220px)}
-.duo figcaption{font-size:12px;color:var(--mute);text-align:center;line-height:16px}
-.duo figcaption b{color:var(--ink);font-weight:500}
-.meters{display:grid;gap:6px}
-.meter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;font-size:13px;line-height:18px}
-.meter .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-.meter .bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
-.meter.track .bar i{background:var(--seal)}
-.meter b{font-variant-numeric:tabular-nums;font-weight:600}
-.why{grid-column:1/-1;font-size:12px;color:var(--mute);line-height:16px;min-height:32px;margin:2px 0 0;padding:0;list-style:none}
-.why li::before{content:"– "}
-.win{margin:0;padding:8px 12px;border-radius:8px;background:var(--ok);color:var(--bg);font-size:13px;font-weight:500}
-.ctrl{display:grid;align-content:start;gap:8px;min-height:0;overflow:auto}
-.chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-@media (min-width:820px){.chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.chip{position:relative;display:grid;gap:0;padding:6px 2px 4px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);text-align:center}
-.chip .fn{font-size:12px;line-height:16px}
-.chip .md{font-size:10px;line-height:14px;color:var(--mute)}
-.chip[data-mode=ideal] .md{color:var(--ink)}
-.chip[data-mode=skew] .md{color:var(--seal)}
-.chip.ok{border-color:var(--ink)}
-.chip .ck{position:absolute;top:1px;right:4px;font-size:11px;line-height:14px;color:var(--ink)}
-.legend{font-size:11px;color:var(--mute);line-height:16px;margin:0}
-.knobs{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px}
-.knob{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;border-top:1px solid var(--line)}
-.knob.wide{grid-column:1/-1}
-.knob input[type=checkbox]{width:22px;height:22px;accent-color:var(--seal)}
-.knob input[type=range]{flex:1;accent-color:var(--seal);max-width:220px}
-.seed{display:flex;align-items:center;gap:4px}
-.seed button{min-width:44px;min-height:36px;border:1px solid var(--line);border-radius:18px;background:none;font-size:12px}
-.seed output{min-width:3.5em;text-align:center;font-variant-numeric:tabular-nums}
-@media (min-width:820px){.dis{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.duo{grid-column:1;grid-row:1/3}.duo canvas{height:min(34dvh,300px)}.meters{grid-column:2;grid-row:1}.ctrl{grid-column:2;grid-row:2}}
-</style>
-<main class="screen dis" id="disScreen" hidden>
-  <div class="duo">
-    <figure><canvas id="mine" aria-label="Your seal"></canvas><figcaption id="mineCap"></figcaption></figure>
-    <figure><canvas id="target" aria-label="Target seal"></canvas><figcaption id="targetCap"></figcaption></figure>
-  </div>
-  <div class="meters">
-    <div class="meter"><span id="mLab"></span><b id="mVal"></b><div class="bar"><i id="mBar"></i></div></div>
-    <div class="meter track"><span id="tLab"></span><b id="tVal"></b><div class="bar"><i id="tBar"></i></div><ul class="why" id="why"></ul></div>
-    <p class="win" id="win" hidden></p>
-  </div>
-  <div class="ctrl">
-    <div class="chips" id="chips"></div>
-    <p class="legend" id="legend"></p>
-    <div class="knobs">
-      <label class="knob"><span id="kHw"></span><input type="checkbox" id="hw"></label>
-      <label class="knob"><span id="kClock"></span><input type="checkbox" id="clock"></label>
-      <label class="knob wide"><span id="kNoise"></span><input type="range" id="noise" min="0" max="100" step="5" value="0"></label>
-    </div>
-  </div>
-</main>
-
-<style>
-.sheet{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:16px;background:rgba(18,18,17,.55)}
-.sheet .card{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--card);color:var(--ink);border-radius:12px;padding:20px;display:grid;gap:12px}
-.sheet h2{margin:0;font-size:18px}
-.sheet h3{margin:8px 0 0;font-size:14px}
-.sheet p,.sheet li{margin:0;font-size:14px;line-height:1.6}
-.sheet ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
-.sheet .credit{font-size:12px;color:var(--mute)}
-</style>
-<div class="sheet" id="how" hidden role="dialog" aria-modal="true" aria-labelledby="howTitle">
-  <div class="card">
-    <h2 id="howTitle"></h2>
-    <div id="howBody"></div>
-    <button class="go" id="howClose" type="button"></button>
-  </div>
-</div>
-
-<footer>
-  <p class="note" id="note"></p>
-  <div class="btns">
-    <button class="ghost" id="back" type="button" hidden></button>
-    <button class="ghost" id="again" type="button" hidden></button>
-    <button class="go" id="go" type="button"></button>
-  </div>
-</footer>
-</div>
-<script>
-{
 // ------------------------------------------------------------------ words
 const T = {
   en: {
@@ -238,7 +84,7 @@ const T = {
     conf: (v) => `信頼度 ${v}%`,
     modes: ["自分", "正確", "別式"],
     legend: "関数をタップして計算方法を切替:自分 → 正確 → 別式。✓ は目標と同じ振る舞いです。",
-    kHw: "ハードウェアの癖を隠す", kClock: "時計を粗くする", kNoise: "最後の1ビットにノイズ",
+    kHw: "ハードウェアを隠す", kClock: "時計を粗くする", kNoise: "最後の1ビットにノイズ",
     ev: {
       hw: "GPUと音声の癖が、さっきと同じ。",
       mine: (n) => `この端末だけの丸めのずれが残っている:${n}。`,
@@ -271,6 +117,7 @@ const T = {
 let lang = (navigator.language || "en").startsWith("ja") ? "ja" : "en";
 try { lang = localStorage.getItem("ulp.lang") || lang; } catch {}
 const $ = (id) => document.getElementById(id);
+const MONO = (getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "monospace") + ", ui-monospace, monospace";
 
 // ------------------------------------------------------------------ double-double arithmetic (only + − × ÷: identical on every IEEE 754 machine)
 const SPLIT = 134217729;
@@ -595,28 +442,47 @@ function drawPrint(id, print, shown, ring, sig, colour = "--seal") {
   const S = Math.min(w, h) * 0.96, ox = (w - S) / 2, oy = (h - S) / 2;
   const ink = css(colour);
   g.clearRect(0, 0, w, h);
-  const cx = ox + S / 2, cy = oy + S / 2, rad = S * 0.47;
-  const inner = S * 0.78, ix = cx - inner / 2, iy = cy - inner / 2;
+  const cx = ox + S / 2, cy = oy + S / 2, rad = S * 0.45;
+  const inner = S * 0.72, ix = cx - inner / 2, iy = cy - inner / 2;
   g.strokeStyle = ink; g.fillStyle = ink; g.lineCap = "round"; g.lineJoin = "round";
-  g.lineWidth = Math.max(1, inner / 260);
+  g.lineWidth = Math.max(0.9, inner / 300);
+  // ridges glow faintly, like a print lit from behind glass
+  g.shadowColor = ink; g.shadowBlur = Math.max(2, S * 0.012);
   const n = Math.floor(print.lines.length * shown);
   for (let i = 0; i < n; i++) {
     const L = print.lines[i]; g.beginPath();
     L.forEach(([x, y], k) => (k ? g.lineTo(ix + x * inner, iy + y * inner) : g.moveTo(ix + x * inner, iy + y * inner)));
     g.stroke();
   }
+  g.shadowBlur = 0;
   if (ring > 0) {
     g.globalAlpha = Math.min(1, ring);
-    g.lineWidth = Math.max(1.5, S / 140);
-    g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.stroke();
-    g.lineWidth = Math.max(0.8, S / 320);
-    g.beginPath(); g.arc(cx, cy, rad - S * 0.055, 0, Math.PI * 2); g.stroke();
+    const arc = (r, a0, a1, lw, dash) => { g.lineWidth = lw; g.setLineDash(dash || []); g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke(); g.setLineDash([]); };
+    const TAU = Math.PI * 2, rot = (sig.h2 % 360) * Math.PI / 180;
+    arc(rad, 0, TAU, Math.max(0.8, S / 360));
+    arc(rad - S * 0.055, 0, TAU, Math.max(0.6, S / 500), [S * 0.006, S * 0.012]);
+    // a heavier scanning arc and ticks, turned by the code so no two seals sit alike
+    g.shadowBlur = Math.max(2, S * 0.01);
+    arc(rad + S * 0.014, rot - 0.5, rot + 0.35, Math.max(1.6, S / 110));
+    arc(rad + S * 0.014, rot + Math.PI - 0.2, rot + Math.PI + 0.1, Math.max(1.6, S / 110));
+    g.shadowBlur = 0;
+    g.lineWidth = Math.max(0.6, S / 520);
+    for (let i = 0; i < 120; i++) {
+      const t = (i / 120) * TAU, l = i % 10 === 0 ? S * 0.022 : S * 0.009;
+      g.beginPath(); g.moveTo(cx + Math.cos(t) * (rad - S * 0.004), cy + Math.sin(t) * (rad - S * 0.004));
+      g.lineTo(cx + Math.cos(t) * (rad - S * 0.004 - l), cy + Math.sin(t) * (rad - S * 0.004 - l)); g.stroke();
+    }
+    for (let q = 0; q < 4; q++) {
+      const t = q * Math.PI / 2;
+      g.beginPath(); g.moveTo(cx + Math.cos(t) * (rad + S * 0.006), cy + Math.sin(t) * (rad + S * 0.006));
+      g.lineTo(cx + Math.cos(t) * (rad + S * 0.03), cy + Math.sin(t) * (rad + S * 0.03)); g.stroke();
+    }
     const chars = Array.from(`${T.en.ring}${T.en.classes[print.cls].toUpperCase()} · ${sig.code} · `);
-    g.font = `500 ${Math.max(6, S * 0.028)}px "IBM Plex Mono", ui-monospace, monospace`;
+    g.font = `400 ${Math.max(5.5, S * 0.022)}px ${MONO}`;
     g.textAlign = "center"; g.textBaseline = "middle";
-    const rr = rad - S * 0.028;
+    const rr = rad - S * 0.038;
     chars.forEach((ch, i) => {
-      const a = -Math.PI / 2 + (i / chars.length) * Math.PI * 2;
+      const a = -Math.PI / 2 + (i / chars.length) * TAU;
       g.save(); g.translate(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); g.rotate(a + Math.PI / 2); g.fillText(ch, 0, 0); g.restore();
     });
     g.globalAlpha = 1;
@@ -630,7 +496,7 @@ function drawBranch(seqs, upto) {
   const idealC = css("--ideal"), ink = css("--ink"), seal = css("--seal"), mute = css("--mute");
   const lab = 44, rowH = h / seqs.length, x0 = lab, x1 = w - 4;
   const X = (n) => x0 + (x1 - x0) * (n / (N - 1));
-  g.font = `400 ${Math.min(11, rowH * 0.7)}px "IBM Plex Mono", ui-monospace, monospace`;
+  g.font = `400 ${Math.min(11, rowH * 0.7)}px ${MONO}`;
   g.textBaseline = "middle";
   seqs.forEach((s, r) => {
     const cy = rowH * r + rowH / 2, amp = rowH * 0.42;
@@ -742,7 +608,7 @@ function paintDis() {
   const t = T[lang], now = dis.now, tg = dis.target;
   if (!now) return;
   drawPrint("mine", now.print, 1, 1, now.sig);
-  drawPrint("target", tg.print, 1, 1, tg.sig, "--ink");
+  drawPrint("target", tg.print, 1, 1, tg.sig, "--target");
   $("mineCap").innerHTML = t.mine(now.sig.code);
   $("targetCap").innerHTML = t.target(tg.sig.code);
   $("mLab").textContent = t.match; $("mVal").textContent = `${now.match}%`; $("mBar").style.width = `${now.match}%`;
@@ -754,7 +620,7 @@ function paintDis() {
   $("win").hidden = !dis.won; $("win").textContent = t.win;
   $("why").hidden = dis.won;
   $("chips").innerHTML = FUNCS.map(([name], i) =>
-    `<button type="button" class="chip${now.ok[i] ? " ok" : ""}" data-i="${i}" data-mode="${["own", "ideal", "skew"][dis.modes[i]]}" aria-label="${name}: ${t.modes[dis.modes[i]]}"><span class="fn mono">${name}</span><span class="md">${t.modes[dis.modes[i]]}</span>${now.ok[i] ? '<span class="ck">✓</span>' : ""}</button>`).join("");
+    `<button type="button" class="chip cut${now.ok[i] ? " ok" : ""}" data-i="${i}" data-mode="${["own", "ideal", "skew"][dis.modes[i]]}" aria-label="${name}: ${t.modes[dis.modes[i]]}"><span class="fn mono">${name}</span><span class="md">${t.modes[dis.modes[i]]}</span>${now.ok[i] ? '<span class="ck">✓</span>' : ""}</button>`).join("");
 }
 
 function openSheet(kind) {
@@ -844,7 +710,5 @@ const ro = new ResizeObserver(() => { if (state.phase !== "run") paint(); });
 ro.observe(document.body);
 document.fonts?.ready.then(paint);
 paint();
+
 }
-</script>
-</body>
-</html>

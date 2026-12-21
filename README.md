@@ -6,10 +6,16 @@ Twelve chaotic sequences start from the same value. Where this device's built-in
 
 In the second part the visitor disguises the seal to pass as a fictional device B (switching how each function is computed, hiding GPU/audio quirks, coarsening the clock, adding last-bit noise) while an on-device tracker keeps trying to recognise them.
 
-- Single static page: `index.html` (no build step, no server, nothing is stored or sent)
-- English by default, Japanese toggle
-- Security headers in `vercel.json` (CSP with `connect-src 'none'`)
+- Next.js (App Router). The work itself is plain DOM + canvas in `src/lib/ulp.ts`, markup in `src/components/markup.ts`, styles in `src/app/globals.css`.
+- English by default, Japanese toggle. Fonts: IBM Plex Sans / Mono, self-hosted via `next/font`.
+- No API, no database, no analytics: nothing is stored or sent. Security headers (CSP etc.) in `next.config.ts`.
+- `EMBED_ALLOWED_ORIGINS` (optional): extra origins allowed to embed the site in an iframe; mako-bouzu.com is always allowed.
 
-## Deploy
+## Develop
 
-Vercel project `1ulp-jp` → https://1ulp-jp.vercel.app (framework preset: Other, no build command).
+```
+yarn
+yarn dev
+```
+
+Deployed on Vercel (project `1ulp-jp`, framework preset Next.js) → https://1ulp-jp.vercel.app
