@@ -10,7 +10,7 @@ const T = {
   en: {
     sub: "prototype", lang: "日本語", how: "About",
     lead0: "Every device is given the same number and the same calculations.",
-    leadRun: "Faint line: the exact answer. Bright line: your device's answer.\nWhere they part (●) becomes your seal.",
+    leadRun: "The same calculations, repeated hundreds of times.\nWhere one slips from the exact answer (●), the seal takes shape.",
     start: "Begin", again: "Again", save: "Save your seal", next: "Try to escape", back: "Your seal", reset: "Reset",
     note: "Computed on this device. Nothing is sent.",
     stat: (b, n) => b ? `${b} of ${n} calculations came out slightly different` : `All ${n} calculations matched the exact answer`,
@@ -54,7 +54,8 @@ const T = {
     },
     why: { you: "Something still shows.", other: "A dial is turned too far.", lost: "The right setting is decided by each device's own rounding error." },
     verdict: { bare: "shows", ok: "just right", odd: "too much" },
-    dials: [["Maths", "make it exact"], ["Noise", "wobble answers"], ["Clock", "blur timing"], ["Machine", "hide quirks"]],
+    dials: [["Maths", "hide rounding"], ["Noise", "blur answers"], ["Clock", "hide speed"], ["Machine", "hide hardware"]],
+    trackHow: "The tracker tells you apart by rounding, speed and hardware.\nHide too much, though, and you stand out.",
     tracker: "Tracker", locked: "locked on you", lost: "lost you",
     about: "1 ULP",
     aboutBody: [
@@ -69,7 +70,7 @@ const T = {
   ja: {
     sub: "試作", lang: "English", how: "作品について",
     lead0: "すべての端末に、同じ数と同じ計算をさせます。",
-    leadRun: "淡い線が正確な答え、明るい線がこの端末の答え。\nずれた所(●)が、あなたの印になります。",
+    leadRun: "同じ計算を、何百回もくり返しています。\n正確な答えからずれた所(●)が、印になります。",
     start: "はじめる", again: "もう一度", save: "印を保存", next: "逃げてみる", back: "自分の印", reset: "リセット",
     note: "この端末の中で計算しています。何も送信しません。",
     stat: (b, n) => b ? `${n}個の計算のうち${b}個で、答えがずれた` : `${n}個の計算すべてで、正確な答えと同じだった`,
@@ -113,7 +114,8 @@ const T = {
     },
     why: { you: "まだ見えているところがあります。", other: "回しすぎたダイアルがあります。", lost: "ちょうどいい値は、端末ごとの丸め誤差で決まります。" },
     verdict: { bare: "ばれる", ok: "ちょうど", odd: "やりすぎ" },
-    dials: [["計算", "正確にする"], ["ノイズ", "答えをゆらす"], ["時計", "時間をぼかす"], ["機械", "くせを消す"]],
+    dials: [["計算", "計算のくせを消す"], ["ノイズ", "答えをぼかす"], ["時計", "速さを隠す"], ["機械", "機械のくせを隠す"]],
+    trackHow: "追跡者は、計算・速さ・機械のくせで見分けます。\n隠しすぎても、かえって目立ちます。",
     tracker: "追跡者", locked: "あなたを捕捉中", lost: "見失った",
     about: "1 ULP",
     aboutBody: [
@@ -638,8 +640,9 @@ function compute() {
   const p = (dis.noise / 100) * 0.6;
   const fns = FUNCS.map(([name], i) => noisy(swap.has(i) ? ideal[name] : Math[name], p));
   const seqs = runSequences(fns);
-  const hwT = `${state.gpu}|${Math.round(dis.hw / 12)}`;
-  const sig = sigOf(seqs, hwT, `${state.aud}|${Math.round(dis.hw / 12)}`);
+  // with the machine dial at zero nothing is hidden: the seal is exactly the one you made
+  const hb = Math.round(dis.hw / 12);
+  const sig = hb ? sigOf(seqs, `${state.gpu}|${hb}`, `${state.aud}|${hb}`) : sigOf(seqs, state.gpu, state.aud);
   // how much of you still shows: each dial counts by how far it is from its right setting, either way
   const off = DIALS.map((k) => Math.min(1, Math.max(0, Math.abs(dis[k] - W[k]) - WIDTH) / 36));
   const exposed = Math.ceil((100 * off.reduce((a, b) => a + b, 0)) / DIALS.length);
@@ -676,6 +679,7 @@ function paintPlay() {
   $("tState").textContent = t.status[now.status];
   $("tVal").textContent = `${now.exposed}%`;
   $("tBar").style.width = `${now.exposed}%`;
+  $("tHow").textContent = t.trackHow;
   $("track").dataset.status = now.status;
   $("lead").textContent = t.lead[now.status];
   DIALS.forEach((k, i) => {
