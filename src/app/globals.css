@@ -148,3 +148,6 @@ footer{justify-content:flex-end}
 .sheet .credit p{font-size:14px;color:var(--ink)}
 .thow{margin:0;font-size:12px;line-height:17px;color:var(--mute);white-space:pre-line}
 .dd{font-size:10px;letter-spacing:-.01em}
+/* sheets scroll on small screens: a plain frame, so the panel and border follow the scrolled content */
+.sheet .card.cut{clip-path:none;background:var(--panel);border:1px solid var(--line)!important}
+.sheet .card.cut::before{display:none}
