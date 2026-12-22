@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Ulp2 from "@/components/Ulp2";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "1 ULP (v2)", alternates: { canonical: "/v2" } };
-
+// v2 is now the main piece at /
 export default function Page() {
-  return <Ulp2 />;
+  permanentRedirect("/");
 }

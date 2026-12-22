@@ -8,7 +8,7 @@ export function boot() {
 // ------------------------------------------------------------------ words
 const T = {
   en: {
-    sub: "prototype", lang: "日本語", how: "About",
+    sub: "prototype v1", lang: "日本語", how: "About",
     lead0: "Every device is given the same number and the same calculations.",
     leadRun: "The same calculations, repeated hundreds of times.\nWhere one slips from the exact answer (●), the seal takes shape.",
     start: "Begin", again: "Again", save: "Save your seal", next: "Try to escape", back: "Your seal", reset: "Reset",
@@ -69,7 +69,7 @@ const T = {
     credit: "makobouzu (Makoto Amano)",
   },
   ja: {
-    sub: "試作", lang: "English", how: "作品について",
+    sub: "試作 v1", lang: "English", how: "作品について",
     lead0: "すべての端末に、同じ数と同じ計算をさせます。",
     leadRun: "同じ計算を、何百回もくり返しています。\n正確な答えからずれた所(●)が、印になります。",
     start: "はじめる", again: "もう一度", save: "印を保存", next: "逃げてみる", back: "自分の印", reset: "リセット",
