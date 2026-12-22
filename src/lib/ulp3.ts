@@ -74,7 +74,7 @@ const T = {
       leadPrivate: "Your seal is not shared;\nit is shown only on this screen.",
       alone: "No one else has shared a seal yet.\nRed is your seal; blue is where you escaped to.",
       offline: "The shared seals are not available right now.",
-      me: "YOU", escaped: "ESCAPED", earlier: "YOU",
+      me: "YOU", escaped: "ESCAPED", earlier: "YOU", tapClose: "tap to close",
     },
     tracker: "Tracker", locked: "locked on you", lost: "lost you",
     about: "1 ULP",
@@ -154,7 +154,7 @@ const T = {
       leadPrivate: "あなたの印は共有していないので、\nこの画面にだけ表示しています。",
       alone: "まだ、ほかに共有された印はありません。\n赤があなたの印、青が逃げた先です。",
       offline: "共有された印に、いまはつながりません。",
-      me: "YOU", escaped: "ESCAPED", earlier: "YOU",
+      me: "YOU", escaped: "ESCAPED", earlier: "YOU", tapClose: "タップで閉じる",
     },
     tracker: "追跡者", locked: "あなたを捕捉中", lost: "見失った",
     about: "1 ULP",
@@ -1023,7 +1023,7 @@ function pin(g, pr, p, size, style) {
 function drawSpace(now) {
   if (state.phase !== "space") { sp.raf = 0; return; }
   const { g, w, h } = fit($("space"));
-  if (!sp.drag) sp.yaw += (now - (sp.last || now)) * 0.00004;
+  if (!sp.drag && sp.sel < 0) sp.yaw += (now - (sp.last || now)) * 0.00004;
   sp.last = now;
   sp.budget = 4;
   let moving = 0;
@@ -1076,13 +1076,22 @@ function drawSpace(now) {
   drawSel(g, w, mute);
   sp.raf = requestAnimationFrame(drawSpace);
 }
+// a seal you tapped: shown large over the room, in full detail; tap again to go back
 function drawSel(g, w, mute) {
-  if (sp.sel >= 0 && sp.others[sp.sel]) {
-    const o = sp.others[sp.sel]; o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code);
-    const S = Math.min(120, w * 0.3), x0 = w - S - 4, y0 = 4;
-    g.save(); g.translate(x0, y0); drawPrintOn(g, S, S, o.pp.print, 1, 1, o.pp.sig, "--target"); g.restore();
-    g.fillStyle = mute; g.font = `400 10px ${MONO}`; g.textAlign = "center"; g.textBaseline = "top"; g.fillText(o.code, x0 + S / 2, y0 + S + 2);
-  }
+  if (!(sp.sel >= 0 && sp.others[sp.sel])) return;
+  const h = g.canvas.height / Math.min(2, devicePixelRatio || 1);
+  const o = sp.others[sp.sel]; o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code);
+  const k = Math.min(1, (performance.now() - (sp.selAt || 0)) / 220), e = 1 - (1 - k) ** 3;
+  g.fillStyle = `rgba(13,17,23,${0.93 * e})`; g.fillRect(0, 0, w, h);
+  const S = Math.min(w * 0.86, h * 0.78) * (0.85 + 0.15 * e), x0 = (w - S) / 2, y0 = (h - S) / 2 - 10;
+  g.globalAlpha = e;
+  // drawn once into its own canvas (the seal painter clears its square), then placed over the dimmed room
+  if (!o.big) { const d = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas"), Z = 720; c.width = c.height = Z * d; const cg = c.getContext("2d"); cg.scale(d, d); drawPrintOn(cg, Z, Z, o.pp.print, 1, 1, o.pp.sig, o.mine ? "--red" : "--seal"); o.big = c; }
+  g.drawImage(o.big, x0, y0, S, S);
+  g.fillStyle = o.mine ? css("--red") : css("--ink"); g.font = `500 14px ${MONO}`; g.textAlign = "center"; g.textBaseline = "top";
+  g.fillText(o.mine ? `${T[lang].sp.me} · ${o.code}` : o.code, w / 2, y0 + S + 6);
+  g.fillStyle = mute; g.font = `400 11px ${MONO}`; g.fillText(T[lang].sp.tapClose, w / 2, y0 + S + 26);
+  g.globalAlpha = 1;
 }
 
 async function enterSpace() {
@@ -1134,10 +1143,11 @@ const zoomTo = (d) => { sp.dist = Math.max(1.2, Math.min(6, d)); };
     touches.delete(e.pointerId);
     if (sp.pinch) { if (touches.size < 2) sp.pinch = null; sp.drag = null; return; }
     const D = sp.drag; sp.drag = null; if (!D || D.moved) return;
+    if (sp.sel >= 0) { sp.sel = -1; return; } // a tap closes the large view
     const [sx, sy, w, h] = pick(e), pr = cam(w, h);
     let best = -1, bd = 24;
     sp.others.forEach((o, i) => { const p = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z); const s = cardSize(p[2], h); const d = Math.min(Math.hypot(p[0] - sx, p[1] - sy), Math.hypot(p[0] - sx, p[1] - s / 2 - 6 - sy)); if (d < bd) { bd = d; best = i; } });
-    sp.sel = best === sp.sel ? -1 : best;
+    sp.sel = best; if (best >= 0) sp.selAt = performance.now();
   });
   cv.addEventListener("pointercancel", (e) => { touches.delete(e.pointerId); sp.drag = null; sp.pinch = null; });
   $("zin").addEventListener("click", () => zoomTo(sp.dist / 1.3));
