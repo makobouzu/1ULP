@@ -83,7 +83,7 @@ const T = {
     sp: {
       conTitle: "Notice",
       conBody: ["We save the numbers that shape your seal, and its ID.\nNo name, IP address, location or time of day."],
-      conYes: "Share and begin", conNo: "Begin without sharing", map: "Map", back: "Back",
+      conYes: "Begin", conAgree: "I agree, and share my seal", map: "Map", back: "Back",
       declined: "Only visitors who agree to share can take part.\nThe single-visitor version is at the top page.",
       see: "See everyone's seals", again: "Back to the escape", unshare: "Stop sharing", removed: "Your seal has been removed.",
       loading: "Gathering everyone's seals…",
@@ -163,7 +163,7 @@ const T = {
     sp: {
       conTitle: "注意事項",
       conBody: ["印の形を決める数値とIDを保存します。\n名前・IPアドレス・位置・日時は保存しません。"],
-      conYes: "共有してはじめる", conNo: "共有せずにはじめる", map: "マップ", back: "戻る",
+      conYes: "はじめる", conAgree: "上記に同意して、印を共有する", map: "マップ", back: "戻る",
       declined: "共有に同意した方だけが参加できます。\nひとりで遊べる版はトップページにあります。",
       see: "みんなの印を見る", again: "逃走に戻る", unshare: "共有をやめる", removed: "あなたの印を削除しました。",
       loading: "みんなの印を集めています…",
@@ -1196,8 +1196,9 @@ function openConsent() {
   const t = T[lang];
   $("conTitle").textContent = t.sp.conTitle;
   $("conBody").innerHTML = t.sp.conBody.map((x) => `<p>${x}</p>`).join("");
-  $("conYes").textContent = t.sp.conYes; $("conNo").textContent = t.sp.conNo;
-  $("con").hidden = false; $("conYes").focus();
+  $("conYes").textContent = t.sp.conYes; $("conAgreeText").textContent = t.sp.conAgree;
+  $("conAgree").checked = false; $("conYes").disabled = true;
+  $("con").hidden = false; $("conAgree").focus();
 }
 
 // ------------------------------------------------------------------ keep your seal: a still image, drawn on this device
@@ -1236,12 +1237,10 @@ function paint() {
   $("howBtn").textContent = t.how;
   $("stage").dataset.phase = ph;
   $("play").hidden = ph !== "chase";
-  $("unshare").hidden = ph !== "space" || !sp.mine;
   $("mapBtn").textContent = t.sp.map;
   $("mapBtn").hidden = ph === "space";
   $("mapGo").hidden = true; // the map button in the header is enough
   $("mapGo").textContent = t.sp.see;
-  $("unshare").textContent = t.sp.unshare;
   $("save").hidden = !state.seqs || (ph !== "made" && ph !== "chase" && ph !== "space");
   $("save").textContent = t.save;
   if (ph === "idle") {
@@ -1296,9 +1295,9 @@ $("save").addEventListener("click", saveSeal);
 $("escSpace").addEventListener("click", enterSpace);
 $("mapBtn").addEventListener("click", enterSpace);
 $("mapGo").addEventListener("click", enterSpace);
-$("unshare").addEventListener("click", unshare);
-$("conYes").addEventListener("click", () => { sp.consent = true; sp.asked = true; $("con").hidden = true; start(); });
-$("conNo").addEventListener("click", () => { sp.consent = false; sp.asked = true; $("con").hidden = true; start(); });
+$("conYes").addEventListener("click", () => { if (!$("conAgree").checked) return; sp.consent = true; sp.asked = true; $("con").hidden = true; start(); });
+$("conAgree").addEventListener("change", () => { $("conYes").disabled = !$("conAgree").checked; });
+$("con").addEventListener("click", (e) => { if (e.target.id === "con") $("con").hidden = true; }); // a tap outside the card closes it
 $("escClose").addEventListener("click", () => { $("esc").hidden = true; });
 $("esc").addEventListener("click", (e) => { if (e.target.id === "esc") $("esc").hidden = true; });
 $("howClose").addEventListener("click", () => { $("how").hidden = true; });

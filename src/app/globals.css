@@ -203,3 +203,9 @@ header h1{white-space:nowrap}
 .app:has(.stage[data-phase=space]) footer{justify-content:center}
 .app.selopen #lead,.app.selopen footer{visibility:hidden}
 header h1 .one{margin-left:-.05em;margin-right:.2em}
+.agree{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 4px;font-size:14px;cursor:pointer;user-select:none}
+.agree input{position:absolute;opacity:0;width:1px;height:1px}
+.agree .box{flex:none;width:20px;height:20px;border:1px solid var(--ink,#eceae4);display:grid;place-items:center}
+.agree input:checked+.box::after{content:"";width:10px;height:10px;background:var(--red)}
+.agree input:focus-visible+.box{outline:2px solid var(--red);outline-offset:2px}
+#conYes:disabled{opacity:.35;cursor:default}
