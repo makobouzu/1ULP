@@ -3,7 +3,8 @@ import { create, dbEnabled, get, listDesc, patch, remove } from "@/lib/server/fi
 
 // Seals that visitors agreed to share: only the numbers that shape a seal, never a name, address, IP or time of day.
 const COL = "ulp_seals";
-const DIM = 21; // 12 browser + 8 GPU sequences (where each first left the exact answer) + computing speed
+const DIM = 21; // v: 12 browser + 8 GPU sequences (where each first left the exact answer) + a speed bucket — the seal's shape
+// m: where it stands on the map — how often each of the 12 + 8 functions misses the exact answer, and the device's speed at that visit
 const MAX_LIST = 400;
 
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
@@ -27,22 +28,23 @@ function rateLimited(key: string, max: number, windowMs: number) {
 }
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-type Seal = { id: string; v: number[]; d?: string; code: string; cls: number; h1: number; h2: number };
+type Seal = { id: string; v: number[]; m: number[]; d?: string; code: string; cls: number; h1: number; h2: number };
 // which way each sequence slipped (+ / - / 0): the seal's pattern depends on it, so others see it as its owner did
 const DIRS = /^[+\-0]{20}$/;
+const unitVec = (a: unknown): a is number[] => Array.isArray(a) && a.length === DIM && a.every((x) => typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 1);
 const clean = (d: Record<string, unknown>): Seal | null => {
-  const v = d.v as unknown[];
-  if (!Array.isArray(v) || v.length !== DIM || !v.every((x) => typeof x === "number" && x >= 0 && x <= 1)) return null;
-  return { id: String(d.id), v: v as number[], ...(typeof d.d === "string" && DIRS.test(d.d) ? { d: d.d } : {}), code: String(d.code), cls: Number(d.cls), h1: Number(d.h1), h2: Number(d.h2) };
+  const v = d.v, m = d.m;
+  // seals from before the map measured miss rates (IDs starting with "d") are left out; their devices join again on their next visit
+  if (!String(d.id).startsWith("i") || !unitVec(v) || !unitVec(m)) return null;
+  return { id: String(d.id), v, m, ...(typeof d.d === "string" && DIRS.test(d.d) ? { d: d.d } : {}), code: String(d.code), cls: Number(d.cls), h1: Number(d.h1), h2: Number(d.h2) };
 };
 
 export async function GET() {
   if (!dbEnabled()) return json({ error: "unavailable" }, 503);
   try {
     const rows = await listDesc(COL, "at", MAX_LIST);
-    // one seal per device, also for seals shared before that rule: keep the newest of each device
-    const seen = new Set<string>();
-    const seals = rows.map(clean).filter((x): x is Seal => !!x).filter((x) => { const k = `${x.h1}:${x.h2}`; if (seen.has(k)) return false; seen.add(k); return true; });
+    // one seal per browser (its document is updated in place); devices of the same model each keep their own
+    const seals = rows.map(clean).filter((x): x is Seal => !!x);
     return json({ seals }, 200, { "Cache-Control": "public, s-maxage=3, stale-while-revalidate=10" });
   } catch (e) {
     console.error("seals list", e);
@@ -53,36 +55,34 @@ export async function GET() {
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ error: "forbidden" }, 403);
   if (!dbEnabled()) return json({ error: "unavailable" }, 503);
-  if (rateLimited(`post:${clientIp(req)}`, 5, 10 * 60_000)) return json({ error: "slow_down" }, 429);
+  // an exhibition may put many phones behind one Wi-Fi address
+  if (rateLimited(`post:${clientIp(req)}`, 30, 10 * 60_000)) return json({ error: "slow_down" }, 429);
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: "bad_request" }, 400); }
-  const v = b.v, dirs = b.d, code = b.code, cls = b.cls, h1 = b.h1, h2 = b.h2;
+  const v = b.v, m = b.m, dirs = b.d, dev = b.dev, code = b.code, cls = b.cls, h1 = b.h1, h2 = b.h2;
   const ok =
-    Array.isArray(v) && v.length === DIM && v.every((x) => typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 1) &&
-    (dirs === undefined || (typeof dirs === "string" && DIRS.test(dirs))) &&
+    unitVec(v) && unitVec(m) &&
+    typeof dev === "string" && /^[\w-]{22}$/.test(dev) &&
+    typeof dirs === "string" && DIRS.test(dirs) &&
     typeof code === "string" && /^[0-9A-F]{6}$/.test(code) &&
     Number.isInteger(cls) && (cls as number) >= 0 && (cls as number) <= 2 &&
     Number.isInteger(h1) && (h1 as number) >= 0 && (h1 as number) < 2 ** 32 &&
     Number.isInteger(h2) && (h2 as number) >= 0 && (h2 as number) < 2 ** 32;
   if (!ok) return json({ error: "bad_request" }, 400);
-  // one seal per device: the ID comes from the seal's own hashes, so the same device always lands on the same document
-  const id = `d${(h1 as number).toString(16).padStart(8, "0")}${(h2 as number).toString(16).padStart(8, "0")}`;
-  const key = randomBytes(18).toString("base64url");
+  // one seal per browser: the ID is a hash of the random name that browser keeps, so only that browser can update it
+  const id = `i${sha(`ulp:${dev}`).slice(0, 20)}`;
+  const r4 = (a: number[]) => a.map((x) => Math.round(x * 1e4) / 1e4);
   // "at" orders the list; it is rounded to the day, so the stored data says nothing about when you came
   const day = Math.floor(Date.now() / 86_400_000) * 86_400_000 + Math.floor(Math.random() * 86_400_000);
+  const data = { v: r4(v as number[]), m: r4(m as number[]), d: dirs, code, cls, h1, h2, at: day };
+  const key = randomBytes(18).toString("base64url");
   try {
-    await create(COL, id, { v: (v as number[]).map((x) => Math.round(x * 1e4) / 1e4), ...(typeof dirs === "string" ? { d: dirs } : {}), code, cls, h1, h2, at: day, keyHash: sha(key) });
+    await create(COL, id, { ...data, keyHash: sha(key) });
   } catch (e) {
-    // already shared from this device: keep the first one (its key stays with whoever saved it)
-    if (String(e).includes("firestore 409")) {
-      // seals shared before directions were kept: fill them in once, from the same device (same hashes, same numbers)
-      if (typeof dirs === "string") {
-        try { const old = await get(COL, id); if (old && !old.d && JSON.stringify(old.v) === JSON.stringify((v as number[]).map((x) => Math.round(x * 1e4) / 1e4))) await patch(COL, id, { d: dirs }); } catch {}
-      }
-      return json({ id, existed: true });
-    }
-    console.error("seals create", e);
-    return json({ error: "failed" }, 500);
+    if (!String(e).includes("firestore 409")) { console.error("seals create", e); return json({ error: "failed" }, 500); }
+    // this browser shared before: replace its numbers (a browser update or today's speed may have moved it)
+    try { await patch(COL, id, data); } catch (e2) { console.error("seals update", e2); return json({ error: "failed" }, 500); }
+    return json({ id, updated: true });
   }
   return json({ id, key });
 }

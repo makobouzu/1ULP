@@ -83,7 +83,7 @@ const T = {
     read: { sure: "\u201cThat is definitely you.\u201d", likely: "\u201cAlmost certainly you.\u201d", doubt: "\u201cStill, I suspect it is you.\u201d", edge: "\u201cI'm not sure any more\u2026\u201d One more step and it loses you.", no: "\u201cThis is not you.\u201d" },
     sp: {
       conTitle: "Notice",
-      conBody: ["We save the numbers that shape your seal, and its ID.\nNo name, IP address, location or time of day."],
+      conBody: ["We save the numbers that shape your seal and place it on the map, and its ID.\nNo name, IP address, location or time of day."],
       conYes: "Begin", conAgree: "I agree, and share my seal", map: "Map", back: "Back", ax: ["CPU exactness", "GPU exactness", "Speed"],
       declined: "Only visitors who agree to share can take part.\nThe single-visitor version is at the top page.",
       see: "See everyone's seals", again: "Back to the escape", unshare: "Stop sharing", removed: "Your seal has been removed.",
@@ -163,7 +163,7 @@ const T = {
     read: { sure: "「間違いなく、あなたです。」", likely: "「ほぼ、あなただと思います。」", doubt: "「まだ、あなただと疑っています。」", edge: "「……分からなくなってきました。」あと一歩で見失います。", no: "「これは、あなたではありません。」" },
     sp: {
       conTitle: "注意事項",
-      conBody: ["印の形を決める数値とIDを保存します。\n名前・IPアドレス・位置・日時は保存しません。"],
+      conBody: ["印の形とマップ上の位置を決める数値、IDを保存します。\n名前・IPアドレス・位置・日時は保存しません。"],
       conYes: "はじめる", conAgree: "上記に同意して、印を共有する", map: "マップ", back: "戻る", ax: ["計算の正確さ", "機械の正確さ", "速さ"],
       declined: "共有に同意した方だけが参加できます。\nひとりで遊べる版はトップページにあります。",
       see: "みんなの印を見る", again: "逃走に戻る", unshare: "共有をやめる", removed: "あなたの印を削除しました。",
@@ -452,7 +452,7 @@ function idealGpuTrajectory([, c0, c1, f]) {
 }
 
 // run all eight sequences on the GPU; returns null where the GPU cannot do it in high precision
-function gpuRaw() {
+function gpuRaw(oneStep = false) {
   try {
     const W = GN, H = GFUNCS.length;
     const c = document.createElement("canvas"); c.width = W; c.height = H;
@@ -465,9 +465,10 @@ function gpuRaw() {
 float f(int g, float a){ ${GFUNCS.map((q, i) => `if(g==${i}) return ${q[0] === "pow" ? "pow(a, 1.7)" : `${q[0]}(a)`};`).join(" ")} return 0.0; }
 vec2 cf(int g){ ${GFUNCS.map((q, i) => `if(g==${i}) return vec2(${lit(q[1])}, ${lit(q[2])});`).join(" ")} return vec2(0.0); }
 void main(){
-  int g = int(gl_FragCoord.y); float n = floor(gl_FragCoord.x); float x = ${X0F};
-  vec2 k = cf(g);
-  for (int i = 0; i < ${GN}; i++) { if (float(i) > n) break; float a = k.x + k.y * x; float y = f(g, a); float t = abs(y) * 997.0; x = fract(t); }
+  int g = int(gl_FragCoord.y); float n = floor(gl_FragCoord.x); vec2 k = cf(g);
+  ${oneStep
+    ? "float x = n * 0.001953125; { float a = k.x + k.y * x; float y = f(g, a); float t = abs(y) * 997.0; x = fract(t); }"
+    : `float x = ${X0F}; for (int i = 0; i < ${GN}; i++) { if (float(i) > n) break; float a = k.x + k.y * x; float y = f(g, a); float t = abs(y) * 997.0; x = fract(t); }`}
   float v = floor(x * 16777216.0);
   float r = floor(v / 65536.0), gg = floor((v - r * 65536.0) / 256.0), b = v - r * 65536.0 - gg * 256.0;
   gl_FragColor = vec4(r, gg, b, 255.0) / 255.0;
@@ -500,6 +501,21 @@ function gpuSequences() {
     for (let n = 0; n < GN; n++) if (fix24(ya[n]) !== fix24(yb[n])) { k = n; dir = Math.sign(ya[n] - yb[n]); gap = Math.min(9999, ulps32(ya[n], yb[n])); break; }
     return { name: `gpu ${q[0]}`, k, dir, gap, ya, yb, bitsA: "", bitsB: "" };
   });
+}
+// how often each GPU function gives a different answer from the exactly rounded one, over 400 fixed inputs (x = j/512)
+function gpuRates() {
+  const raw = gpuRaw(true);
+  if (!raw) return null;
+  return GFUNCS.map(([, c0, c1, f], g) => {
+    const A = fr(c0), B = fr(c1);
+    let miss = 0;
+    for (let j = 0; j < GN; j++) { const x = j / 512, a = fr(A + fr(B * x)), t = fr(Math.abs(fr(f(a))) * 997), y = fr(t - Math.floor(t)); if (fix24(raw[g][j]) !== fix24(y)) miss++; }
+    return miss / GN;
+  });
+}
+// how often each browser function gives a different answer from the exactly rounded one, over 400 fixed inputs
+function cpuRates() {
+  return FUNCS.map(([name, arg]) => { let miss = 0; for (let j = 0; j < N; j++) { const x = arg((j + 0.5) / N); if (Math[name](x) !== ideal[name](x)) miss++; } return miss / N; });
 }
 // the machine dial hides the GPU's habits: the further it turns, the more GPU sequences fall back to the exact path
 const gpuShown = (rows, hw) => rows.map((r, i) => (i < Math.round((hw / 100) * rows.length) ? { ...r, k: -1, dir: 0, gap: 0, ya: r.yb } : r));
@@ -731,7 +747,7 @@ async function prepare() {
   const seqs = [...runSequences(FUNCS.map(([name]) => Math[name])), ...gpuSeqs];
   const [aud, gpu] = [await audioTrait(), gpuTrait()];
   const sig = sigOf(seqs, gpu, aud);
-  return { seqs, gpuSeqs, sig, print: makePrint(sig, seqs), gpu, aud, mem: memorise(gpu, aud) };
+  return { seqs, gpuSeqs, sig, print: makePrint(sig, seqs), gpu, aud, mem: memorise(gpu, aud), rates: { cpu: cpuRates(), gpu: gpuRates() || GFUNCS.map(() => 0) } };
 }
 
 function frame(now) {
@@ -919,6 +935,18 @@ function vecOf(seqs, mem, clockBlur = 0) {
   v.push(s + (0.5 - s) * clockBlur);
   return v.map((x) => Math.round(x * 1e4) / 1e4);
 }
+// where the seal stands on the map, all measured: how often each of the 12 browser and 8 GPU functions misses the exact answer,
+// and how fast the device is right now (this one changes with battery, heat and load, so it is never part of the seal's ID)
+function mapOf(rates, mem, cfg = { maths: 0, noise: 0, clock: 0, hw: 0 }) {
+  const swap = new Set(mem.dist.map((d, i) => [d.length, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => x[1]).slice(0, Math.round((cfg.maths / 100) * 12)));
+  const p = (cfg.noise / 100) * 0.6, hide = Math.round((cfg.hw / 100) * 8);
+  const cpu = rates.cpu.map((r, i) => (swap.has(i) ? 0 : r) * (1 - p) + p * 0.5);
+  const gpu = rates.gpu.map((r, i) => (i < hide ? 0 : r));
+  const ops = mem.base > 0 ? mem.L / mem.base : 0;
+  const sp0 = ops > 0 ? Math.max(0, Math.min(1, (Math.log10(ops) - 4.5) / 2.5)) : 0.5;
+  const speedNow = sp0 + (0.5 - sp0) * (cfg.clock / 100);
+  return [...cpu, ...gpu, speedNow].map((x) => Math.round(x * 1e4) / 1e4);
+}
 const dirsOf = (seqs) => seqs.slice(0, 20).map((q) => (q.dir > 0 ? "+" : q.dir < 0 ? "-" : "0")).join("").padEnd(20, "0");
 const seqsOfV = (v, d) => v.slice(0, 20).map((x, i) => ({ name: String(i), k: x >= 0.9999 ? -1 : Math.round(x * N), dir: d ? (d[i] === "-" ? -1 : d[i] === "+" ? 1 : 0) : 1, gap: 0 }));
 const printOfV = (o, coarse = 1) => { const sig = { h1: o.h1, h2: o.h2, code: o.code }; return { sig, print: makePrint(sig, seqsOfV(o.v, o.d), coarse) }; };
@@ -927,16 +955,26 @@ const sp = { consent: false, shared: false, mine: null, me: null, esc: null, oth
 const loadMine = () => { try { return JSON.parse(localStorage.getItem("ulp.mine") || "[]"); } catch { return []; } };
 const saveMine = (a) => { try { localStorage.setItem("ulp.mine", JSON.stringify(a.slice(-20))); } catch {} };
 
-async function share() {
-  sp.me = { v: vecOf(state.seqs, state.mem), d: dirsOf(state.seqs), h1: state.sig.h1 >>> 0, h2: state.sig.h2 >>> 0, code: state.sig.code, cls: state.print.cls };
+// a random name this browser keeps for itself, so its one seal is updated in place; it is never shown or sent back out
+// (the server stores only its hash as the seal's ID)
+function devId() {
   try {
-    const r = await fetch("/api/seals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sp.me) });
+    let d = localStorage.getItem("ulp.dev");
+    if (!d || !/^[\w-]{22}$/.test(d)) { const b = new Uint8Array(16); crypto.getRandomValues(b); d = btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); localStorage.setItem("ulp.dev", d); }
+    return d;
+  } catch { return ""; }
+}
+const meNow = () => ({ v: vecOf(state.seqs, state.mem), d: dirsOf(state.seqs), m: mapOf(state.rates, state.mem), h1: state.sig.h1 >>> 0, h2: state.sig.h2 >>> 0, code: state.sig.code, cls: state.print.cls });
+async function share() {
+  sp.me = meNow();
+  const dev = devId();
+  if (!dev) { sp.err = "storage"; return; }
+  try {
+    const r = await fetch("/api/seals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...sp.me, dev }) });
     if (!r.ok) throw new Error(String(r.status));
     const got = await r.json();
-    const had = loadMine().find((m) => m.id === got.id);
-    // this device had shared before: keep the key from that time (if it was this browser)
-    sp.mine = had || got;
-    if (!had && got.key) saveMine([...loadMine(), got]);
+    sp.mine = got;
+    try { localStorage.setItem("ulp.devId", got.id); } catch {}
   } catch (e) { sp.err = String(e.message || e); }
 }
 async function fetchOthers() {
@@ -946,9 +984,9 @@ async function fetchOthers() {
     const mineIds = new Set(loadMine().map((m) => m.id));
     const old = new Map(sp.others.map((o) => [o.id, o]));
     const first = !sp.others.length && !sp.loaded;
-    const myKey = state.sig ? `${state.sig.h1 >>> 0}:${state.sig.h2 >>> 0}` : "";
-    // seals you shared earlier stay on the map (marked as yours); only the one this device makes right now is drawn as YOU
-    sp.others = ((await r.json()).seals || []).filter((s) => `${s.h1}:${s.h2}` !== myKey && Array.isArray(s.v) && s.v.length === DIMV).map((s) => Object.assign(s, { mine: mineIds.has(s.id) })).map((s) => old.get(s.id) || Object.assign(s, { born: first ? 0 : performance.now() }));
+    let myId = ""; try { myId = localStorage.getItem("ulp.devId") || ""; } catch {}
+    // this browser's own seal is drawn as YOU; every other device stays, even one of the same model
+    sp.others = ((await r.json()).seals || []).filter((s) => s.id !== myId && Array.isArray(s.v) && s.v.length === DIMV && Array.isArray(s.m) && s.m.length === DIMV).map((s) => Object.assign(s, { mine: mineIds.has(s.id) })).map((s) => old.get(s.id) || Object.assign(s, { born: first ? 0 : performance.now() }));
     sp.loaded = true;
     return sp.others.length !== old.size || sp.others.some((o) => !old.has(o.id));
   } catch (e) { sp.err = sp.err || String(e.message || e); sp.others = []; }
@@ -960,23 +998,24 @@ async function fetchOthers() {
 //   height of the card: how fast the device computes
 // mean exactness first; devices with the same mean but a different pattern are told apart by which functions slip, not stacked
 const exactness = (v, a, b) => v.slice(a, b).reduce((s, x, i) => s + x / (b - a) + 1e-7 * x * (i + 1), 0);
-const exactCPU = (v) => exactness(v, 0, 12);
-const exactGPU = (v) => exactness(v, 12, 20);
+// m holds miss rates (0 = always exact): exactness is one minus them
+const exactCPU = (m) => exactness(m.map((x) => 1 - x), 0, 12);
+const exactGPU = (m) => exactness(m.map((x) => 1 - x), 12, 20);
 // share of the map below this score (ties count half): equal seals share one place
 const rankIn = (list, x) => { let lo = 0, eq = 0; for (const y of list) { if (Math.abs(y - x) < 1e-9) eq++; else if (y < x) lo++; } return (lo + 0.5 * eq) / Math.max(1, list.length) || 0.5; };
-let placeV = (v) => ({ x: 0, z: 0, y: 0.16 + 0.34 * v[20] });
+let placeV = (v) => ({ x: 0, z: 0, y: 0.12 + 0.62 * v[20] });
 function layout() {
   if (!sp.others.length && !sp.me) { sp.field = null; sp.meP = null; sp.escP = null; return; }
   // seals with exactly the same numbers stand on one spot: the first carries the count, the others hide behind it
   const groups = new Map();
-  sp.others.forEach((o) => { const k = o.v.join(","); const g = groups.get(k); if (g) { g.count++; o.dup = true; } else { groups.set(k, o); o.count = 1; o.dup = false; } });
+  sp.others.forEach((o) => { const k = o.m.join(","); const g = groups.get(k); if (g) { g.count++; o.dup = true; } else { groups.set(k, o); o.count = 1; o.dup = false; } });
   sp.spots = groups.size + (sp.me ? 1 : 0);
-  const pop = [...sp.others.map((o) => o.v), ...(sp.me ? [sp.me.v] : [])], C = pop.map(exactCPU), Gs = pop.map(exactGPU);
+  const pop = [...sp.others.map((o) => o.m), ...(sp.me ? [sp.me.m] : [])], C = pop.map(exactCPU), Gs = pop.map(exactGPU);
   // the near corner is the origin: the more exact, the further away along each edge
-  placeV = (v) => ({ x: 1.1 - 2.2 * rankIn(C, exactCPU(v)), z: 1.1 - 2.2 * rankIn(Gs, exactGPU(v)), y: 0.16 + 0.34 * v[20] });
-  sp.others.forEach((o) => { const q = placeV(o.v); o.t = q; if (!o.p) o.p = { ...q, y: 0 }; });
+  placeV = (v) => ({ x: 1.1 - 2.2 * rankIn(C, exactCPU(v)), z: 1.1 - 2.2 * rankIn(Gs, exactGPU(v)), y: 0.12 + 0.62 * v[20] });
+  sp.others.forEach((o) => { const q = placeV(o.m); o.t = q; if (!o.p) o.p = { ...q, y: 0 }; });
   const glide = (cur, q) => (cur ? Object.assign(cur, { t: q }) : { ...q, t: q });
-  sp.meP = sp.me ? glide(sp.meP, placeV(sp.me.v)) : null;
+  sp.meP = sp.me ? glide(sp.meP, placeV(sp.me.m)) : null;
   sp.escP = sp.esc ? glide(sp.escP, placeV(sp.esc)) : null;
   terrain();
 }
@@ -1085,7 +1124,7 @@ function drawSpace(now) {
   g.fillStyle = "rgba(236,235,230,0.28)";
   for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const p = pr(i / 5, 0, j / 5); g.fillRect(p[0] - 0.8, p[1] - 0.8, 1.6, 1.6); }
   // the axes along the near edges of the floor: CPU exactness, GPU exactness, and speed rising from their corner
-  const AXS = [[[-1.2, 0, 1.24], [1.36, 0, 1.24]], [[1.24, 0, -1.2], [1.24, 0, 1.36]], [[1.24, 0, 1.24], [1.24, 0.62, 1.24]]];
+  const AXS = [[[-1.2, 0, 1.24], [1.36, 0, 1.24]], [[1.24, 0, -1.2], [1.24, 0, 1.36]], [[1.24, 0, 1.24], [1.24, 0.8, 1.24]]];
   g.font = `500 10px ${MONO}`; g.textBaseline = "middle"; g.lineWidth = 1.1;
   AXS.forEach(([S, E], i) => {
     const a = pr(...S), b = pr(...E); if (a[2] <= 0 || b[2] <= 0) return;
@@ -1176,8 +1215,8 @@ async function enterSpace() {
   $("esc").hidden = true;
   sp.from = state.phase;
   // your own seal is shown even if it is not shared (it is only drawn here, never sent)
-  if (state.seqs && !sp.me) sp.me = { v: vecOf(state.seqs, state.mem), h1: state.sig.h1 >>> 0, h2: state.sig.h2 >>> 0, code: state.sig.code, cls: state.print.cls };
-  sp.esc = dis.now && dis.now.status === "lost" ? vecOf(dis.now.seqs, state.mem, dis.clock / 100) : null;
+  if (state.seqs && !sp.me) sp.me = meNow();
+  sp.esc = dis.now && dis.now.status === "lost" ? mapOf(state.rates, state.mem, dis) : null;
   state.phase = "space";
   paint();
   $("lead").textContent = T[lang].sp.loading;

@@ -31,10 +31,11 @@ TODO (manual):
 - Firestore security rules: the site talks to Firestore only from the server with the service account, so client access can stay fully denied (`allow read, write: if false;`).
 
 ### How the map is laid out
-- From the near corner outwards: how exact the device's CPU calculations stay (mean of the 12 CPU sequences), ranked among everyone on the map; further = more exact.
-- Along the other near edge: the same for the 8 GPU sequences.
-- Height of a card: computing speed.
+- From the near corner outwards: how exact the browser's 12 functions are — the share of 400 fixed inputs each gets exactly right (`m`) — ranked among everyone on the map; further = more exact.
+- Along the other near edge: the same for the 8 GPU functions (one step at x = j/512).
+- Height of a card: the device's computing speed at that visit (changes with battery, heat and load; never part of the seal's ID).
 - Ground: how many seals round alike — a broad swell from everyone plus sharp hills where seals stand. Contours are drawn from that field.
 - Seals with exactly the same numbers share one place and show a count (×n).
 - Each seal stores its slip directions (`d`, 20 × `+`/`-`/`0`) so others see the same pattern its owner saw. Seals shared before this get `d` filled in the next time the same device shares.
 - The room grows against its cards as seals increase (scale √(places/12), up to 2.6×): cards get smaller in the overview and you zoom in to read them. Seals with the same mean but a different pattern are ordered by which functions slip, so only truly identical seals share a place.
+- One seal per browser: it keeps a random name in localStorage (`ulp.dev`); the server stores only its hash as the document ID and updates that document on each visit. Devices of the same model each keep their own seal. Seals from before this (IDs starting with `d`) are no longer listed.
