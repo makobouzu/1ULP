@@ -1081,6 +1081,7 @@ function drawSpace(now) {
 function drawSel(g, w, mute) {
   const open = sp.sel >= 0 && !!sp.others[sp.sel];
   $("selClose").hidden = !open; $("zoom").hidden = open;
+  document.querySelector(".app").classList.toggle("selopen", open);
   if (!open) return;
   const h = g.canvas.height / Math.min(2, devicePixelRatio || 1);
   const o = sp.others[sp.sel]; o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code);
@@ -1146,7 +1147,7 @@ const zoomTo = (d) => { sp.dist = Math.max(1.2, Math.min(6, d)); };
     touches.delete(e.pointerId);
     if (sp.pinch) { if (touches.size < 2) sp.pinch = null; sp.drag = null; return; }
     const D = sp.drag; sp.drag = null; if (!D || D.moved) return;
-    if (sp.sel >= 0) return; // the large view closes with its × button
+    if (sp.sel >= 0) { sp.sel = -1; return; } // a tap anywhere, or the ×, closes the large view
     const [sx, sy, w, h] = pick(e), pr = cam(w, h);
     let best = -1, bd = 24;
     sp.others.forEach((o, i) => { const p = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z); const s = cardSize(p[2], h); const d = Math.min(Math.hypot(p[0] - sx, p[1] - sy), Math.hypot(p[0] - sx, p[1] - s / 2 - 6 - sy)); if (d < bd) { bd = d; best = i; } });
@@ -1159,7 +1160,7 @@ const zoomTo = (d) => { sp.dist = Math.max(1.2, Math.min(6, d)); };
 })();
 
 function leaveSpace() {
-  sp.sel = -1; $("selClose").hidden = true;
+  sp.sel = -1; $("selClose").hidden = true; document.querySelector(".app").classList.remove("selopen");
   state.phase = sp.from || "idle";
   paint();
   if (state.phase === "chase") compute();
