@@ -31,7 +31,7 @@ const T = {
     lang: "日本語", how: "About",
     lead0: "Extracting the traits unique to your device.",
     leadRun: "The same calculations, repeated hundreds of times.\nWhere one slips from the exact answer (●), the seal takes shape.",
-    start: "Begin", again: "Again", save: "Save your seal", next: "Try to escape", back: "Your seal", reset: "Reset",
+    start: "Begin", again: "Again", save: "Save image", next: "Try to escape", back: "Your seal", reset: "Reset",
     note: "Computed on this device. Nothing is sent.",
     stat: (b, n) => b ? `${b} of ${n} calculations came out slightly different` : `All ${n} calculations matched the exact answer`,
     same: "Same device, same seal.",
@@ -111,7 +111,7 @@ const T = {
     lang: "English", how: "作品について",
     lead0: "端末固有の特徴を抽出します。",
     leadRun: "同じ計算を、何百回もくり返しています。\n正確な答えからずれた所(●)が、印になります。",
-    start: "はじめる", again: "もう一度", save: "印を保存", next: "逃げてみる", back: "自分の印", reset: "リセット",
+    start: "はじめる", again: "もう一度", save: "画像を保存", next: "逃げてみる", back: "自分の印", reset: "リセット",
     note: "この端末の中で計算しています。何も送信しません。",
     stat: (b, n) => b ? `${n}個の計算のうち${b}個で、答えがずれた` : `${n}個の計算すべてで、正確な答えと同じだった`,
     same: "同じ端末なら、同じ印。",
@@ -985,10 +985,20 @@ async function fetchOthers() {
     const old = new Map(sp.others.map((o) => [o.id, o]));
     const first = !sp.others.length && !sp.loaded;
     let myId = ""; try { myId = localStorage.getItem("ulp.devId") || ""; } catch {}
-    // this browser's own seal is drawn as YOU; every other device stays, even one of the same model
-    sp.others = ((await r.json()).seals || []).filter((s) => s.id !== myId && Array.isArray(s.v) && s.v.length === DIMV && Array.isArray(s.m) && s.m.length === DIMV).map((s) => Object.assign(s, { mine: mineIds.has(s.id) })).map((s) => old.get(s.id) || Object.assign(s, { born: first ? 0 : performance.now() }));
+    // this browser's own seal: while you make one in this visit it is drawn live as YOU, otherwise its saved copy is shown in red as YOU
+    const live = !!(sp.me && sp.mine);
+    let updated = false;
+    sp.others = ((await r.json()).seals || []).filter((s) => !(live && s.id === myId) && Array.isArray(s.v) && s.v.length === DIMV && Array.isArray(s.m) && s.m.length === DIMV).map((s) => Object.assign(s, { mine: s.id === myId || mineIds.has(s.id) })).map((s) => {
+      const o = old.get(s.id);
+      if (!o) return Object.assign(s, { born: first ? 0 : performance.now() });
+      // the same browser came back: its numbers (today's speed, a browser update) move it, and its picture is drawn again if it changed
+      const moved = o.m.join() !== s.m.join(), redraw = o.v.join() !== s.v.join() || o.d !== s.d || o.code !== s.code || o.mine !== s.mine;
+      if (moved || redraw) { Object.assign(o, { m: s.m, v: s.v, d: s.d, code: s.code, cls: s.cls, h1: s.h1, h2: s.h2, mine: s.mine }); updated = true; }
+      if (redraw) { sp.imgs?.delete(o.id); o.big = null; o.pp = null; }
+      return o;
+    });
     sp.loaded = true;
-    return sp.others.length !== old.size || sp.others.some((o) => !old.has(o.id));
+    return updated || sp.others.length !== old.size || sp.others.some((o) => !old.has(o.id));
   } catch (e) { sp.err = sp.err || String(e.message || e); sp.others = []; }
 }
 
@@ -1336,7 +1346,7 @@ function paint() {
   $("mapBtn").hidden = ph === "space";
   $("mapGo").hidden = true; // the map button in the header is enough
   $("mapGo").textContent = t.sp.see;
-  $("save").hidden = !state.seqs || (ph !== "made" && ph !== "chase" && ph !== "space");
+  $("save").hidden = !state.seqs || (ph !== "made" && ph !== "chase"); // not on the map: there it could read as "register on the map"
   $("save").textContent = t.save;
   if (ph === "idle") {
     $("lead").textContent = t.lead0; $("stat").textContent = ""; $("go").textContent = t.start;
