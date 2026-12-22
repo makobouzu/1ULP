@@ -958,11 +958,17 @@ function layout() {
   const glide = (cur, q) => (cur ? Object.assign(cur, { t: q }) : { ...q, t: q });
   sp.meP = sp.me ? glide(sp.meP, place(sp.me.v)) : null;
   sp.escP = sp.esc ? glide(sp.escP, place(sp.esc)) : null;
-  // where many seals sit close together, the ground rises
+  terrain();
+}
+// where seals crowd together, the ground rises; recomputed as they move, so it follows the map live
+function terrain() {
+  const pts = [...sp.others.map((o) => o.p), ...(sp.meP ? [sp.meP] : [])].filter(Boolean);
+  if (!pts.length) { sp.field = null; return; }
   const G = 36, F = [];
-  for (let gz = 0; gz < G; gz++) { const row = []; for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); let d = 0; sp.others.forEach((o) => { const q = o.t || o.p, dx = x - q.x, dz = z - q.z; d += Math.exp(-(dx * dx + dz * dz) / 0.02); }); row.push(d); } F.push(row); }
-  const mx = Math.max(1, ...F.flat());
-  sp.field = { G, F: F.map((r) => r.map((d) => (0.32 * d) / mx)) };
+  for (let gz = 0; gz < G; gz++) { const row = []; for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); let d = 0; for (const q of pts) { const dx = x - q.x, dz = z - q.z; d += Math.exp(-(dx * dx + dz * dz) / 0.02); } row.push(d); } F.push(row); }
+  // height grows with how many seals share a spot: a lone seal is a low swell, a crowd a mountain
+  const peak = Math.max(1, ...F.flat()), norm = Math.max(3, peak);
+  sp.field = { G, F: F.map((r) => r.map((d) => (0.32 * d) / norm)) };
 }
 const groundAt = (x, z) => {
   if (!sp.field) return 0;
@@ -1020,8 +1026,10 @@ function drawSpace(now) {
   if (!sp.drag) sp.yaw += (now - (sp.last || now)) * 0.00004;
   sp.last = now;
   sp.budget = 4;
-  const step = (o) => { if (!o || !o.t) return; o.x += (o.t.x - o.x) * 0.06; o.z += (o.t.z - o.z) * 0.06; o.y += (o.t.y - o.y) * 0.06; };
+  let moving = 0;
+  const step = (o) => { if (!o || !o.t) return; const dx = o.t.x - o.x, dz = o.t.z - o.z, dy = o.t.y - o.y; if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy) > 1e-3) moving++; o.x += dx * 0.06; o.z += dz * 0.06; o.y += dy * 0.06; };
   sp.others.forEach((o) => step(o.p ? Object.assign(o.p, { t: o.t }) : null)); step(sp.meP); step(sp.escP);
+  if (moving && (sp.tick = (sp.tick || 0) + 1) % 3 === 0) terrain();
   const pr = cam(w, h), ink = css("--ink"), mute = css("--mute"), red = css("--red"), t = T[lang];
   g.clearRect(0, 0, w, h);
   g.lineWidth = 0.6; g.strokeStyle = "rgba(236,235,230,0.14)";
