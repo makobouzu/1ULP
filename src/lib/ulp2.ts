@@ -46,12 +46,12 @@ const T = {
     chase: "Escape the tracker",
     esc: {
       title: "ESCAPED",
-      before: "you", after: "not you",
+      before: "a moment ago", after: "now", v1: "1 · you", v0: "0 · not you",
       time: (m, n) => `${m} · ${n} turns of the dials`,
       body: [
-        "Between you and not you,\nthe difference was 1 ULP.",
-        "What gave you away\nwas the way your device is slightly wrong.",
-        "Having given that up,\nyour device is now no one in particular.",
+        "Between you and not you\nlay a difference of about 0.00000000000000005.",
+        "A tiny slip in calculation that no one notices\nis enough to recognise you, without ever asking your name.",
+        "To escape it, you had to erase\nwhat made your device itself.",
       ],
     },
     why: { you: "Something still shows.", other: "A dial is turned too far.", lost: "The right setting is decided by each device's own rounding error." },
@@ -111,12 +111,12 @@ const T = {
     chase: "追跡から逃げる",
     esc: {
       title: "ESCAPED",
-      before: "あなた", after: "あなたではない",
+      before: "さっき", after: "いま", v1: "1 あなた", v0: "0 あなたではない",
       time: (m, n) => `${m} · ダイアル操作 ${n}回`,
       body: [
-        "あなたと、あなたでないものの差は、\n1 ULPでした。",
-        "あなたを見分けていたのは、\n端末がわずかに間違える癖でした。",
-        "その癖を手放したいま、\nあなたは誰でもない端末になりました。",
+        "あなたと、あなたでないものを分けたのは、\n0.00000000000000005ほどの差でした。",
+        "誰も気にとめない計算の小さなずれが、\n名前を聞かずに、あなたを見分けてしまう。",
+        "そこから逃れるには、端末の個性そのものを\n消すしかありませんでした。",
       ],
     },
     why: { you: "まだ見えているところがあります。", other: "回しすぎたダイアルがあります。", lost: "ちょうどいい値は、端末ごとの丸め誤差で決まります。" },
@@ -755,7 +755,8 @@ const ULP_UP = 2 ** -53, ULP_DOWN = 2 ** -54, NEAR = 20;
 function scoreOf(off) {
   if (off <= 0) return 0.5 - ULP_DOWN;
   if (off <= NEAR) return 0.5 + off * ULP_UP;
-  return Math.min(0.9999, 0.5 + NEAR * ULP_UP + 0.5 * (1 - Math.exp(-(off - NEAR) / 70)));
+  const top = Math.max(NEAR + 1, dis.off0 || 1);
+  return Math.min(1, 0.5 + NEAR * ULP_UP + (0.5 - NEAR * ULP_UP) * ((off - NEAR) / (top - NEAR)));
 }
 const fmt = (x) => String(x);
 
@@ -820,6 +821,7 @@ function reticle() {
 function chase() {
   state.phase = "chase";
   dis.win = windows();
+  dis.off0 = DIALS.reduce((a, k) => a + Math.max(0, dis.win[k] - WIDTH), 0); // all dials at 0: the score is exactly 1
   DIALS.forEach((k) => (dis[k] = 0));
   dis.t0 = performance.now(); dis.moves = 0;
   paint();
@@ -832,7 +834,7 @@ function showEscape() {
   const t = T[lang], sec = Math.round((performance.now() - dis.t0) / 1000);
   $("escTitle").textContent = t.esc.title;
   $("escTime").textContent = t.esc.time(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`, dis.moves);
-  $("escVals").innerHTML = `<li><span>${t.esc.before}</span><b class="mono">${fmt(0.5 + ULP_UP)}</b></li><li><span>${t.esc.after}</span><b class="mono">${fmt(0.5 - ULP_DOWN)}</b></li>`;
+  $("escVals").innerHTML = `<li><span>${t.esc.before}</span><b class="mono">${fmt(0.5 + ULP_UP)}</b><em>${t.esc.v1}</em></li><li><span>${t.esc.after}</span><b class="mono">${fmt(0.5 - ULP_DOWN)}</b><em>${t.esc.v0}</em></li>`;
   $("escBody").innerHTML = t.esc.body.map((x) => `<p>${x}</p>`).join("");
   $("escClose").textContent = t.close;
   $("esc").hidden = false;

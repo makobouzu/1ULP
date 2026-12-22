@@ -159,7 +159,9 @@ footer{justify-content:flex-end}
 .bar.th{position:relative;overflow:visible}
 .bar.th::after{content:"";position:absolute;left:50%;top:-4px;width:1px;height:11px;background:var(--ink)}
 .escv:has(li:nth-child(2):last-child){grid-template-columns:1fr;gap:6px}
-.escv:has(li:nth-child(2):last-child) li{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.escv:has(li:nth-child(2):last-child) li{display:grid;grid-template-columns:3em minmax(0,1fr);align-items:baseline;column-gap:10px;row-gap:0;text-align:left}
+.escv li em{grid-column:2;font-style:normal;font-size:12px;line-height:16px;color:var(--mute)}
+.escv li:first-child em{color:var(--red)}
 .escv b.mono{font-family:var(--font-mono),monospace;font-weight:500;font-size:16px;line-height:22px;white-space:nowrap}
 .escv li:last-child b.mono{color:var(--ink)}
 .escv li:first-child b.mono{color:var(--red)}
