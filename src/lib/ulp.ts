@@ -42,6 +42,7 @@ const T = {
       ["Machine", "GPU and sound habits", ["as is", "shake", "hide"]],
     ],
     win: "Your seal no longer points to you.",
+    leadExact: "Every calculation on this device matched the exact answer.\nEven so, its GPU and sound habits tell it apart.",
     leadMade: "This is your device's seal.\nWebsites can recognise you by it.",
     chase: "Escape the tracker",
     esc: {
@@ -102,6 +103,7 @@ const T = {
       ["機械のくせ", "GPUと音の処理のくせ", ["そのまま", "ゆらす", "隠す"]],
     ],
     win: "あなたの印は、もうあなたを指していません。",
+    leadExact: "この端末の計算は、すべて正確な答えと一致しました。\nそれでも、GPUと音のくせで見分けられます。",
     leadMade: "これがあなたの端末の印です。\nウェブサイトは、この印であなたを見分けます。",
     chase: "追跡から逃げる",
     esc: {
@@ -271,7 +273,8 @@ function makePrint(sig, seqs) { // sig: {h1, h2} · seqs: [{k, dir}] one per fun
   if (cls === 1) { cores.push([0.5 + side * 0.04 + jx(), 0.42 + jx()]); deltas.push([0.5 - side * 0.27 + jx(), 0.72 + jx()]); }
   if (cls === 2) { cores.push([0.47 + jx(), 0.44 + jx()], [0.53 + jx(), 0.47 + jx()]); deltas.push([0.2 + jx(), 0.74 + jx()], [0.8 + jx(), 0.74 + jx()]); }
   // each sequence that branched bends the field a little, where and how it branched
-  const waves = seqs.map((s, i) => ({ a: s.k < 0 ? 0 : (0.05 + 0.1 * ((s.k % 37) / 37)) * (s.dir || 1), fx: 2 + (i % 4) + R() * 2, fy: 2 + ((i * 7) % 5) + R() * 2, ph: R() * 6.283 }));
+  const amp = 12 / Math.max(12, seqs.length);
+  const waves = seqs.map((s, i) => ({ a: s.k < 0 ? 0 : amp * (0.05 + 0.1 * ((s.k % 37) / 37)) * (s.dir || 1), fx: 2 + (i % 4) + R() * 2, fy: 2 + ((i * 7) % 5) + R() * 2, ph: R() * 6.283 }));
   const th0 = (R() - 0.5) * 0.25;
   const angle = (x, y) => {
     let t = th0;
@@ -360,6 +363,89 @@ function runOne(i, fn) {
   return { name, k, dir, gap, ya, yb, bitsA, bitsB };
 }
 const runSequences = (fns) => FUNCS.map((_, i) => runOne(i, fns[i]));
+
+// ------------------------------------------------------------------ the same kind of sequences, computed by the GPU in 32-bit floats
+// GPUs are free to round sin, exp, pow… their own way, so this is where devices differ most, even when the browser's own maths is exact
+const fr = Math.fround;
+const GFUNCS = [ // name, c0, c1 (argument = c0 + c1·x), the exact function in double-double
+  ["sin", 0.5, 5, (a) => ddSin(D(a))[0]],
+  ["cos", 0.5, 5, (a) => ddCos(D(a))[0]],
+  ["tan", 0.1, 1.3, (a) => div(ddSin(D(a)), ddCos(D(a)))[0]],
+  ["exp", -3, 6, (a) => ddExp(D(a))[0]],
+  ["log", 1.5, 30, (a) => ddLog(D(a))[0]],
+  ["pow", 0.5, 4, (a) => ddExp(mulD(ddLog(D(a)), fr(1.7)))[0]],
+  ["atan", 0.5, 20, (a) => ddAtan(D(a))[0]],
+  ["exp2", -4, 8, (a) => ddExp(mulD(LN2, a))[0]],
+];
+const GN = N, X0F = fr(0.3183098861837907);
+const F32 = new Float32Array(1), U32F = new Uint32Array(F32.buffer);
+const ulps32 = (a, b) => { F32[0] = a; const x = U32F[0]; F32[0] = b; return Math.abs(x - U32F[0]); };
+const fix24 = (v) => Math.floor(v * 16777216);
+
+// the exactly rounded float32 path, step by step, as a GPU with perfect sin, exp… would compute it
+function idealGpuTrajectory([, c0, c1, f]) {
+  const out = new Float32Array(GN), A = fr(c0), B = fr(c1);
+  let x = X0F;
+  for (let n = 0; n < GN; n++) {
+    const a = fr(A + fr(B * x)), y = fr(f(a)), t = fr(Math.abs(y) * 997);
+    x = fr(t - Math.floor(t)); out[n] = x;
+  }
+  return out;
+}
+
+// run all eight sequences on the GPU; returns null where the GPU cannot do it in high precision
+function gpuRaw() {
+  try {
+    const W = GN, H = GFUNCS.length;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const gl = c.getContext("webgl", { preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: false });
+    if (!gl) return null;
+    const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+    if (!hp || hp.precision < 23) return null;
+    const lit = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+    const fs = `precision highp float;
+float f(int g, float a){ ${GFUNCS.map((q, i) => `if(g==${i}) return ${q[0] === "pow" ? "pow(a, 1.7)" : `${q[0]}(a)`};`).join(" ")} return 0.0; }
+vec2 cf(int g){ ${GFUNCS.map((q, i) => `if(g==${i}) return vec2(${lit(q[1])}, ${lit(q[2])});`).join(" ")} return vec2(0.0); }
+void main(){
+  int g = int(gl_FragCoord.y); float n = floor(gl_FragCoord.x); float x = ${X0F};
+  vec2 k = cf(g);
+  for (int i = 0; i < ${GN}; i++) { if (float(i) > n) break; float a = k.x + k.y * x; float y = f(g, a); float t = abs(y) * 997.0; x = fract(t); }
+  float v = floor(x * 16777216.0);
+  float r = floor(v / 65536.0), gg = floor((v - r * 65536.0) / 256.0), b = v - r * 65536.0 - gg * 256.0;
+  gl_FragColor = vec4(r, gg, b, 255.0) / 255.0;
+}`;
+    const vs = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }";
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+    const v = mk(gl.VERTEX_SHADER, vs), f = mk(gl.FRAGMENT_SHADER, fs);
+    if (!v || !f) return null;
+    const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.disable(gl.DITHER); gl.viewport(0, 0, W, H);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return GFUNCS.map((_, g) => { const out = new Float32Array(W); for (let n = 0; n < W; n++) { const o = (g * W + n) * 4; out[n] = (px[o] * 65536 + px[o + 1] * 256 + px[o + 2]) / 16777216; } return out; });
+  } catch { return null; }
+}
+
+// compare the GPU's path with the exact one: where it first leaves, which way, by how much
+function gpuSequences() {
+  const raw = gpuRaw();
+  if (!raw) return [];
+  return GFUNCS.map((q, g) => {
+    const yb = idealGpuTrajectory(q), ya = raw[g];
+    let k = -1, dir = 0, gap = 0;
+    for (let n = 0; n < GN; n++) if (fix24(ya[n]) !== fix24(yb[n])) { k = n; dir = Math.sign(ya[n] - yb[n]); gap = Math.min(9999, ulps32(ya[n], yb[n])); break; }
+    return { name: `gpu ${q[0]}`, k, dir, gap, ya, yb, bitsA: "", bitsB: "" };
+  });
+}
+// the machine dial hides the GPU's habits: the further it turns, the more GPU sequences fall back to the exact path
+const gpuShown = (rows, hw) => rows.map((r, i) => (i < Math.round((hw / 100) * rows.length) ? { ...r, k: -1, dir: 0, gap: 0, ya: r.yb } : r));
+
 const sameSeq = (a, b) => a.k === b.k && a.dir === b.dir && a.gap === b.gap;
 
 function sigOf(seqs, gpu, aud) {
@@ -535,7 +621,7 @@ function drawBranch(seqs, upto) {
   if (!w || !h) return;
   g.clearRect(0, 0, w, h);
   const idealC = css("--ideal"), ink = css("--ink"), seal = css("--seal"), mute = css("--mute");
-  const lab = 44, rowH = h / seqs.length, x0 = lab, x1 = w - 4;
+  const lab = 60, rowH = h / seqs.length, x0 = lab, x1 = w - 4;
   const X = (n) => x0 + (x1 - x0) * (n / (N - 1));
   g.font = `400 ${Math.min(11, rowH * 0.7)}px ${MONO}`;
   g.textBaseline = "middle";
@@ -583,10 +669,11 @@ const DIALS = ["maths", "noise", "clock", "hw"];
 const dis = { t0: 0, moves: 0, maths: 0, noise: 0, clock: 0, hw: 0, now: null, win: null, raf: 0, busy: 0 };
 
 async function prepare() {
-  const seqs = runSequences(FUNCS.map(([name]) => Math[name]));
+  const gpuSeqs = gpuSequences();
+  const seqs = [...runSequences(FUNCS.map(([name]) => Math[name])), ...gpuSeqs];
   const [aud, gpu] = [await audioTrait(), gpuTrait()];
   const sig = sigOf(seqs, gpu, aud);
-  return { seqs, sig, print: makePrint(sig, seqs), gpu, aud, mem: memorise(gpu, aud) };
+  return { seqs, gpuSeqs, sig, print: makePrint(sig, seqs), gpu, aud, mem: memorise(gpu, aud) };
 }
 
 function frame(now) {
@@ -639,7 +726,7 @@ function compute() {
   const swap = new Set(order.slice(0, Math.round((dis.maths / 100) * 12)));
   const p = (dis.noise / 100) * 0.6;
   const fns = FUNCS.map(([name], i) => noisy(swap.has(i) ? ideal[name] : Math[name], p));
-  const seqs = runSequences(fns);
+  const seqs = [...runSequences(fns), ...gpuShown(state.gpuSeqs, dis.hw)];
   // with the machine dial at zero nothing is hidden: the seal is exactly the one you made
   const hb = Math.round(dis.hw / 12);
   const sig = hb ? sigOf(seqs, `${state.gpu}|${hb}`, `${state.aud}|${hb}`) : sigOf(seqs, state.gpu, state.aud);
@@ -784,7 +871,7 @@ function paint() {
     drawPrint("print", { lines: [], cls: 0 }, 0, 0, { code: "" });
   } else if (ph === "made") {
     const { seqs, print, sig } = state;
-    $("lead").textContent = t.leadMade;
+    $("lead").textContent = seqs.some((q) => q.k >= 0) ? t.leadMade : t.leadExact;
     $("go").textContent = t.chase;
     drawBranch(seqs, N - 1);
     drawPrint("print", print, 1, 1, sig);
