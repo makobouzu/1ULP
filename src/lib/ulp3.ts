@@ -990,8 +990,34 @@ function terrain() {
   for (let gz = 0; gz < G; gz++) { const row = []; for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); let d = 0; for (const q of pts) { const dx = x - q.x, dz = z - q.z; d += Math.exp(-(dx * dx + dz * dz) / 0.05); } row.push(d); } F.push(row); }
   // height grows with how many seals share a spot: a lone seal is a low swell, a crowd a mountain
   const peak = Math.max(1, ...F.flat()), norm = Math.max(3, peak);
-  const swell = (x, z) => 0.012 * (Math.sin(x * 2.3 + 0.7) * Math.cos(z * 1.9 - 0.4) + 0.6 * Math.sin(x * 4.1 - z * 3.3 + 1.3));
-  sp.field = { G, F: F.map((r, gz) => r.map((d, gx) => 0.014 + swell(-1.2 + (2.4 * gx) / (G - 1), -1.2 + (2.4 * gz) / (G - 1)) + (0.32 * d) / norm)) };
+  // a rolling floor everywhere (fixed, so it never jumps), the seals' crowd raised on top of it
+  const H = F.map((r, gz) => r.map((d, gx) => { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); return swell(x, z) + 0.22 * Math.sqrt(d / norm); }));
+  sp.field = { G, F: H, iso: contours(G, H) };
+}
+const swell = (x, z) => {
+  const v = 0.5 + 0.22 * Math.sin(x * 2.1 + 0.7) * Math.cos(z * 1.7 - 0.4) + 0.14 * Math.sin(x * 3.9 - z * 3.1 + 1.3) + 0.08 * Math.cos(x * 6.7 + z * 5.3 - 2.1) + 0.05 * Math.sin(x * 11.3 - z * 9.1 + 0.5);
+  return 0.09 * v;
+};
+
+// contour lines of the crowd: marching squares over the height field, each level a ring at its own height
+const STEP = 0.0115;
+function contours(G, H) {
+  const out = [], top = Math.max(...H.flat());
+  const X = (gx) => -1.2 + (2.4 * gx) / (G - 1);
+  for (let lv = STEP; lv < top; lv += STEP) {
+    const segs = [];
+    for (let gz = 0; gz < G - 1; gz++) for (let gx = 0; gx < G - 1; gx++) {
+      const a = H[gz][gx], b = H[gz][gx + 1], c = H[gz + 1][gx + 1], d = H[gz + 1][gx];
+      const idx = (a > lv ? 8 : 0) | (b > lv ? 4 : 0) | (c > lv ? 2 : 0) | (d > lv ? 1 : 0);
+      if (idx === 0 || idx === 15) continue;
+      const t = (p, q) => (lv - p) / (q - p || 1e-9);
+      const N = [X(gx + t(a, b)), X(gz)], E = [X(gx + 1), X(gz + t(b, c))], S = [X(gx + t(d, c)), X(gz + 1)], W = [X(gx), X(gz + t(a, d))];
+      const L = { 1: [[W, S]], 2: [[S, E]], 3: [[W, E]], 4: [[N, E]], 5: [[N, W], [S, E]], 6: [[N, S]], 7: [[N, W]], 8: [[N, W]], 9: [[N, S]], 10: [[N, E], [W, S]], 11: [[N, E]], 12: [[W, E]], 13: [[S, E]], 14: [[W, S]] }[idx];
+      for (const sg of L) segs.push(sg);
+    }
+    out.push({ y: lv, k: lv / Math.max(top, 1e-6), segs });
+  }
+  return out;
 }
 const groundAt = (x, z) => {
   if (!sp.field) return 0;
@@ -1066,11 +1092,14 @@ function drawSpace(now) {
   for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const p = pr(i / 5, 0, j / 5); g.fillRect(p[0] - 0.8, p[1] - 0.8, 1.6, 1.6); }
   if (sp.field && sp.others.length) {
     const { G, F } = sp.field;
-    g.lineWidth = 0.9; g.strokeStyle = "rgba(236,235,230,0.26)";
-    for (let gz = 0; gz < G; gz++) {
+    // contour lines over the whole floor, lifted to their height: a soft wide stroke under a thin bright one
+    for (const L of sp.field.iso) {
+      if (!L.segs.length) continue;
       g.beginPath();
-      for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1), y = F[gz][gx]; const p = pr(x, y, z); gx ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
-      g.stroke();
+      for (const [A, B] of L.segs) { const p = pr(A[0], L.y, A[1]), q = pr(B[0], L.y, B[1]); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); }
+      const a = 0.16 + 0.5 * L.k;
+      g.lineWidth = 2.6; g.strokeStyle = `rgba(236,235,230,${a * 0.18})`; g.stroke();
+      g.lineWidth = 0.9; g.strokeStyle = `rgba(236,235,230,${a})`; g.stroke();
     }
   }
   g.font = `400 9px ${MONO}`; g.textBaseline = "middle"; g.textAlign = "left";
