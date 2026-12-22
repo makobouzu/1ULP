@@ -65,8 +65,8 @@ const T = {
     about: "1 ULP",
     aboutBody: [
       "We trust a computer's answers to be correct, and the same everywhere. Yet a computer cannot hold even a number like 0.1 exactly; it rounds it to the nearest value it can store. The tiny gap this leaves is rounding error: inside a computer, 0.1 + 0.2 comes out as 0.30000000000000004.",
-      "How that gap shows up differs slightly from one device to the next. Carrying no name and no face, the small difference is still enough to tell devices apart, and it is used by techniques that follow people across the web, known as fingerprinting.",
-      "This work draws the rounding error of your device as a seal. The tracker on the screen stands for the programs hidden in websites that follow people this way: it looks for you by your seal alone. To escape is to turn your device into one that cannot be told from countless others, using measures real browsers take. To get away from an invisible identifier, what do we have to give up?",
+      "How that gap shows up differs slightly from one device to the next. That small difference is enough to tell devices apart, and it is used by fingerprinting: techniques that follow people across the web from the traits of their device alone, without cookies or the like.",
+      "This work draws the rounding error of your device as a seal. The tracker on the screen is modelled on the identification programs built into websites: by your seal alone, it keeps judging whether the device in front of it is you. To escape is to turn your device into one that cannot be told from countless others, using measures real browsers take. To get away from an invisible identifier, what do we have to give up?",
     ],
     creditTitle: "Credit",
     close: "Close",
@@ -130,8 +130,8 @@ const T = {
     about: "1 ULP",
     aboutBody: [
       "私たちは計算機の答えを、どこでも同じ、正しいものとして信頼している。しかし計算機は 0.1 のような数さえ正確には扱えず、表せる中で最も近い値に丸めている。この丸めが生むわずかなずれが、丸め誤差である。たとえば計算機の中では、0.1 + 0.2 は 0.30000000000000004 になる。",
-      "そのずれの現れ方は、端末ごとにわずかに異なる。名前も顔も含まないこの小さな差異は、端末を見分ける手がかりとなり、ウェブ上で人を追跡する技術(フィンガープリンティング)にも用いられている。",
-      "本作品は、あなたの端末が持つ丸め誤差を一つの印として描き出す。画面に現れる追跡者は、ウェブサイトに埋め込まれ、こうした差異から人を見分ける追跡プログラムの写し身であり、印だけを手がかりにあなたの端末を探し続ける。鑑賞者は、実際のブラウザが用いる対策を手がかりに、自らの端末を無数の端末と見分けのつかないものへと変え、追跡からの逃走を試みる。見えない識別子から逃れるために、私たちは何を手放さなければならないのか。",
+      "そのずれの現れ方は、端末ごとにわずかに異なる。この小さな差異は端末を見分ける手がかりとなり、Cookieなどを使わず、端末の特徴だけから人を追跡する技術(フィンガープリンティング)にも用いられている。",
+      "本作品は、あなたの端末が持つ丸め誤差を一つの印として描き出す。画面に現れる追跡者は、ウェブサイトに埋め込まれた識別プログラムを模したものであり、印だけを手がかりに、目の前の端末があなたかどうかを判定し続ける。鑑賞者は、実際のブラウザが用いる対策を手がかりに、自らの端末を無数の端末と見分けのつかないものへと変え、追跡からの逃走を試みる。見えない識別子から逃れるために、私たちは何を手放さなければならないのか。",
     ],
     creditTitle: "クレジット",
     close: "閉じる",
