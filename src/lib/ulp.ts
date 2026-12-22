@@ -821,7 +821,9 @@ function openSheet() {
   $("howBody").innerHTML = t.aboutBody.map((p) => `<p>${p}</p>`).join("") + `<div class="credit"><h3 class="lbl">${t.creditTitle}</h3><p>${t.credit}</p></div>`;
   $("howClose").textContent = t.close;
   $("how").hidden = false;
-  $("howClose").focus();
+  // open at the top: focusing the close button at the bottom would scroll the sheet down
+  $("how").scrollTop = 0; $("how").querySelectorAll(".card").forEach((c) => (c.scrollTop = 0));
+  $("howClose").focus({ preventScroll: true });
 }
 
 // ------------------------------------------------------------------ keep your seal: a still image, drawn on this device
