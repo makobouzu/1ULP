@@ -955,8 +955,8 @@ async function fetchOthers() {
 }
 
 // axes with a meaning, ranked among everyone on the map:
-//   left → right: how exact the browser's calculations (CPU) stay, from the one that slips earliest to the most exact
-//   front → back: the same for the graphics chip (GPU)
+//   from the near corner outwards: how exact the browser's calculations (CPU) stay; further = more exact
+//   along the other near edge: the same for the graphics chip (GPU)
 //   height of the card: how fast the device computes
 // mean exactness first; devices with the same mean but a different pattern are told apart by which functions slip, not stacked
 const exactness = (v, a, b) => v.slice(a, b).reduce((s, x, i) => s + x / (b - a) + 1e-7 * x * (i + 1), 0);
@@ -972,7 +972,8 @@ function layout() {
   sp.others.forEach((o) => { const k = o.v.join(","); const g = groups.get(k); if (g) { g.count++; o.dup = true; } else { groups.set(k, o); o.count = 1; o.dup = false; } });
   sp.spots = groups.size + (sp.me ? 1 : 0);
   const pop = [...sp.others.map((o) => o.v), ...(sp.me ? [sp.me.v] : [])], C = pop.map(exactCPU), Gs = pop.map(exactGPU);
-  placeV = (v) => ({ x: -1.1 + 2.2 * rankIn(C, exactCPU(v)), z: -1.1 + 2.2 * rankIn(Gs, exactGPU(v)), y: 0.16 + 0.34 * v[20] });
+  // the near corner is the origin: the more exact, the further away along each edge
+  placeV = (v) => ({ x: 1.1 - 2.2 * rankIn(C, exactCPU(v)), z: 1.1 - 2.2 * rankIn(Gs, exactGPU(v)), y: 0.16 + 0.34 * v[20] });
   sp.others.forEach((o) => { const q = placeV(o.v); o.t = q; if (!o.p) o.p = { ...q, y: 0 }; });
   const glide = (cur, q) => (cur ? Object.assign(cur, { t: q }) : { ...q, t: q });
   sp.meP = sp.me ? glide(sp.meP, placeV(sp.me.v)) : null;

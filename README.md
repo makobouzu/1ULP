@@ -31,8 +31,8 @@ TODO (manual):
 - Firestore security rules: the site talks to Firestore only from the server with the service account, so client access can stay fully denied (`allow read, write: if false;`).
 
 ### How the map is laid out
-- Left → right: how exact the device's CPU calculations stay (mean of the 12 CPU sequences), ranked among everyone on the map.
-- Front → back: the same for the 8 GPU sequences.
+- From the near corner outwards: how exact the device's CPU calculations stay (mean of the 12 CPU sequences), ranked among everyone on the map; further = more exact.
+- Along the other near edge: the same for the 8 GPU sequences.
 - Height of a card: computing speed.
 - Ground: how many seals round alike — a broad swell from everyone plus sharp hills where seals stand. Contours are drawn from that field.
 - Seals with exactly the same numbers share one place and show a count (×n).
