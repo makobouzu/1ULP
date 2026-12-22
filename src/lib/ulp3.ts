@@ -63,7 +63,7 @@ const T = {
     read: { sure: "\u201cThat is definitely you.\u201d", likely: "\u201cAlmost certainly you.\u201d", doubt: "\u201cStill, I suspect it is you.\u201d", edge: "\u201cI'm not sure any more\u2026\u201d One more step and it loses you.", no: "\u201cThis is not you.\u201d" },
     sp: {
       conTitle: "Notice",
-      conBody: ["If you share your seal, it is placed on the map with everyone else's.\nWhat is saved is only the numbers that shape your seal and its ID.\nNo name, IP address, location or time of day."],
+      conBody: ["What is saved is only the numbers that shape your seal and its ID.\nNo name, IP address, location or time of day."],
       conYes: "Share and begin", conNo: "Begin without sharing", map: "Map", back: "Back",
       declined: "Only visitors who agree to share can take part.\nThe single-visitor version is at the top page.",
       see: "See everyone's seals", again: "Back to the chase", unshare: "Stop sharing", removed: "Your seal has been removed.",
@@ -143,7 +143,7 @@ const T = {
     read: { sure: "「間違いなく、あなたです。」", likely: "「ほぼ、あなただと思います。」", doubt: "「まだ、あなただと疑っています。」", edge: "「……分からなくなってきました。」あと一歩で見失います。", no: "「これは、あなたではありません。」" },
     sp: {
       conTitle: "注意事項",
-      conBody: ["印を共有すると、\nみんなの印と一緒にマップに並びます。", "保存するのは、印の形を決める数値と、\n印のIDだけです。\n名前・IPアドレス・位置・日時は保存しません。"],
+      conBody: ["保存するのは、印の形を決める数値と、\n印のIDだけです。\n名前・IPアドレス・位置・日時は保存しません。"],
       conYes: "共有してはじめる", conNo: "共有せずにはじめる", map: "マップ", back: "戻る",
       declined: "共有に同意した方だけが参加できます。\nひとりで遊べる版はトップページにあります。",
       see: "みんなの印を見る", again: "追跡に戻る", unshare: "共有をやめる", removed: "あなたの印を削除しました。",
@@ -960,7 +960,7 @@ function layout() {
   sp.escP = sp.esc ? glide(sp.escP, place(sp.esc)) : null;
   // where many seals sit close together, the ground rises
   const G = 36, F = [];
-  for (let gz = 0; gz < G; gz++) { const row = []; for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); let d = 0; sp.others.forEach((o) => { const dx = x - o.p.x, dz = z - o.p.z; d += Math.exp(-(dx * dx + dz * dz) / 0.02); }); row.push(d); } F.push(row); }
+  for (let gz = 0; gz < G; gz++) { const row = []; for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); let d = 0; sp.others.forEach((o) => { const q = o.t || o.p, dx = x - q.x, dz = z - q.z; d += Math.exp(-(dx * dx + dz * dz) / 0.02); }); row.push(d); } F.push(row); }
   const mx = Math.max(1, ...F.flat());
   sp.field = { G, F: F.map((r) => r.map((d) => (0.32 * d) / mx)) };
 }
