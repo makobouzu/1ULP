@@ -19,3 +19,13 @@ yarn dev
 ```
 
 Deployed on Vercel (project `1ulp-jp`, framework preset Next.js) → https://1ulp-jp.vercel.app
+
+## Shared version (`/shared`)
+
+Visitors who agree to share put their seal in a 3D space with everyone else's; seals that round alike sit close together, and escaping means dragging your seal into a crowd. Only the 21 numbers that shape a seal and its ID are stored (no name, IP, location or time of day; the order field is rounded to the day). Visitors can remove their own seal ("Stop sharing"); the delete key stays on their device.
+
+API: `GET/POST/DELETE /api/seals` (Firestore collection `ulp_seals`, same-origin, rate limited).
+
+TODO (manual):
+- Vercel → project `1ulp-jp` → Settings → Environment Variables: `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` (or `FIREBASE_SERVICE_ACCOUNT` with the whole JSON). The same Firebase project as the other works is fine. Redeploy afterwards. Without them `/api/seals` answers 503 and the shared space shows only you.
+- Firestore security rules: the site talks to Firestore only from the server with the service account, so client access can stay fully denied (`allow read, write: if false;`).

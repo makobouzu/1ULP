@@ -1,0 +1,1276 @@
+// @ts-nocheck
+// The whole work runs in the browser: plain DOM and canvas, booted once by <Ulp />.
+let booted = false;
+export function boot() {
+  if (booted) return;
+  booted = true;
+
+// ------------------------------------------------------------------ words
+const T = {
+  en: {
+    sub: "shared · prototype", lang: "日本語", how: "About",
+    lead0: "Every device is given the same number and the same calculations.",
+    leadRun: "The same calculations, repeated hundreds of times.\nWhere one slips from the exact answer (●), the seal takes shape.",
+    start: "Begin", again: "Again", save: "Save your seal", next: "Try to escape", back: "Your seal", reset: "Reset",
+    note: "Computed on this device. Nothing is sent.",
+    stat: (b, n) => b ? `${b} of ${n} calculations came out slightly different` : `All ${n} calculations matched the exact answer`,
+    same: "Same device, same seal.",
+    bitsIdeal: "exact ", bitsYou: "yours ",
+    classes: ["Arch", "Loop", "Whorl"],
+    ring: "DEVICE VERIFIED · NO PERSONAL DATA · ",
+    lead: {
+      you: "The tracker decides 1 or 0: you, or not you.\nFall below 0.5 by even 1 ULP, and you are not you.",
+      lost: "The verdict is 0.\nYou are no longer you.",
+    },
+    status: { you: "you (1)", lost: "not you (0)" },
+    tags: { maths: "calculation habit", hw: "machine habit", speed: "speed", odd: "suspicious" },
+    ev: {
+      hw: "Same GPU and sound habits as before.",
+      hwShake: "The machine's habits change every time. Hardly any device does that.",
+      mine: "Same calculation habits as before.",
+      mineAlt: "Even with another formula, your device's habits still show.",
+      noiseRead: "The answers wobble, but asking many times reveals the real one.",
+      noiseRare: "The answers wobble. Hardly any device does that, so you stand out.",
+      slow: "Exact calculation takes time. It is so slow the trick shows.",
+      speed: "Same calculating speed as before.",
+    },
+    params: [
+      ["Calculation", "how sin, exp… are worked out", ["as usual", "other way", "exactly"]],
+      ["Noise", "wobble the last digit on purpose", ["none", "a little", "some", "a lot"]],
+      ["Clock", "how finely the page can measure time", ["precise", "fine", "normal", "rough"]],
+      ["Machine", "GPU and sound habits", ["as is", "shake", "hide"]],
+    ],
+    win: "Your seal no longer points to you.",
+    leadExact: "Every calculation on this device matched the exact answer.\nEven so, its GPU and sound habits tell it apart.",
+    leadMade: "This is your device's seal.\nWebsites can recognise you by it.",
+    chase: "Escape the tracker",
+    esc: {
+      title: "ESCAPED",
+      score: "How much like you", verdict: "Verdict", v1: "1 · you", v0: "0 · not you",
+      time: (m, n) => `${m} · ${n} turns of the dials`,
+      body: [
+        "You swapped the maths, shook the answers,\nblurred the timing and hid the machine,\nand slipped in among countless other devices.",
+        "What turned the verdict from 1 to 0\nwas a difference of just 1 ULP.",
+        "Which also means: a slip that small\nwas enough to tell you apart.",
+      ],
+    },
+    why: { you: "Something still shows.", other: "A dial is turned too far.", lost: "The right setting is decided by each device's own rounding error." },
+    verdict: { bare: "shows", ok: "just right", odd: "too much" },
+    dials: [["Maths", "hide rounding"], ["Noise", "blur answers"], ["Clock", "hide speed"], ["Machine", "hide hardware"]],
+    trackHow: "It works this number out from your rounding, speed and hardware.",
+    verdictLabel: "Tracker's verdict",
+    scoreLabel: "How much like you",
+    read: { sure: "\u201cThat is definitely you.\u201d", likely: "\u201cAlmost certainly you.\u201d", doubt: "\u201cStill, I suspect it is you.\u201d", edge: "\u201cI'm not sure any more\u2026\u201d One more step and it loses you.", no: "\u201cThis is not you.\u201d" },
+    sp: {
+      conTitle: "Sharing your seal",
+      conBody: ["This version puts your seal in a space shared with other visitors.", "What is saved: the numbers that shape the seal (where each calculation first left the exact answer) and the seal's ID. No name, IP address, location or time of day.", "You can remove your seal from this device at any time."],
+      conYes: "Agree and begin", conNo: "Not now",
+      declined: "Only visitors who agree to share can take part.\nThe single-visitor version is at the top page.",
+      enter: "Enter the space", unshare: "Stop sharing", removed: "Your seal has been removed from the space.",
+      loading: "Gathering everyone's seals…",
+      lead: "Seals that round alike sit close together.\nDrag your seal into a crowd and hide among them.",
+      alone: "No one else is here yet.\nThere is no crowd to hide in.",
+      lost: "You are lost in the crowd.\nThe tracker cannot tell you from the seals around you.",
+      offline: "The shared space is not available right now.",
+      count: (n, k) => `${n} other seals · ${k} within reach`,
+      you: "YOU",
+      escTime: (k) => `${k} seals around you`,
+      esc: ["You moved your seal close to others\nand slipped in among them.", "What turned the verdict from 1 to 0\nwas a difference of just 1 ULP.", "Which also means: alone, a slip that small\nwas enough to tell you apart."],
+    },
+    tracker: "Tracker", locked: "locked on you", lost: "lost you",
+    about: "1 ULP",
+    aboutBody: [
+      "We trust a computer's answers to be correct, and the same everywhere. Yet a computer cannot hold even a number like 0.1 exactly; it rounds it to the nearest value it can store. The tiny gap this leaves is rounding error: inside a computer, 0.1 + 0.2 comes out as 0.30000000000000004.",
+      "How that gap shows up differs slightly from one device to the next. Carrying no name and no face, the small difference is still enough to tell devices apart, and it is used by techniques that follow people across the web, known as fingerprinting.",
+      "This work draws the rounding error of your device as a seal. The tracker on the screen stands for the programs hidden in websites that follow people this way: it looks for you by your seal alone. To escape is to turn your device into one that cannot be told from countless others, using measures real browsers take. To get away from an invisible identifier, what do we have to give up?",
+    ],
+    creditTitle: "Credit",
+    close: "Close",
+    credit: "makobouzu (Makoto Amano)",
+  },
+  ja: {
+    sub: "共有版 · 試作", lang: "English", how: "作品について",
+    lead0: "すべての端末に、同じ数と同じ計算をさせます。",
+    leadRun: "同じ計算を、何百回もくり返しています。\n正確な答えからずれた所(●)が、印になります。",
+    start: "はじめる", again: "もう一度", save: "印を保存", next: "逃げてみる", back: "自分の印", reset: "リセット",
+    note: "この端末の中で計算しています。何も送信しません。",
+    stat: (b, n) => b ? `${n}個の計算のうち${b}個で、答えがずれた` : `${n}個の計算すべてで、正確な答えと同じだった`,
+    same: "同じ端末なら、同じ印。",
+    bitsIdeal: "正確 ", bitsYou: "端末 ",
+    classes: ["弓状紋", "蹄状紋", "渦状紋"],
+    ring: "DEVICE VERIFIED · NO PERSONAL DATA · ",
+    lead: {
+      you: "追跡者は、あなたかどうかを1か0かで決めます。\n0.5を1 ULPでも下回れば、あなたではなくなります。",
+      lost: "判定が0になりました。\nあなたは、あなたではなくなりました。",
+    },
+    status: { you: "あなた", lost: "あなたではない" },
+    tags: { maths: "計算のくせ", hw: "機械のくせ", speed: "速さ", odd: "あやしい" },
+    ev: {
+      hw: "GPUと音のくせが、さっきと同じ。",
+      hwShake: "機械のくせが毎回変わる。そんな端末はめったにないので目立つ。",
+      mine: "計算のくせが、さっきと同じ。",
+      mineAlt: "別の式にしても、もとの計算のくせが残っている。",
+      noiseRead: "答えがゆれても、何回も聞けば元の答えが分かる。",
+      noiseRare: "答えがゆれている。そんな端末はめったにないので目立つ。",
+      slow: "正確な計算は時間がかかる。遅すぎて細工がばれた。",
+      speed: "計算の速さが、さっきと同じ。",
+    },
+    params: [
+      ["計算のしかた", "sin や exp の答えの出し方", ["いつもどおり", "別の式で", "正確に"]],
+      ["ノイズ", "答えの最後の桁をわざとゆらす", ["なし", "少し", "中くらい", "たくさん"]],
+      ["時計", "ページが時間をどこまで細かく測れるか", ["ぴったり", "細かい", "ふつう", "ざっくり"]],
+      ["機械のくせ", "GPUと音の処理のくせ", ["そのまま", "ゆらす", "隠す"]],
+    ],
+    win: "あなたの印は、もうあなたを指していません。",
+    leadExact: "この端末の計算は、すべて正確な答えと一致しました。\nそれでも、GPUと音のくせで見分けられます。",
+    leadMade: "これがあなたの端末の印です。\nウェブサイトは、この印であなたを見分けます。",
+    chase: "追跡から逃げる",
+    esc: {
+      title: "ESCAPED",
+      score: "あなたらしさ", verdict: "判定", v1: "1 あなた", v0: "0 あなたではない",
+      time: (m, n) => `${m} · ダイアル操作 ${n}回`,
+      body: [
+        "計算を置きかえ、答えをゆらし、\n速さと機械のくせを隠して、\nあなたは無数の端末の中に紛れこみました。",
+        "判定を1から0に変えた最後の一歩は、\nたった1 ULPの差でした。",
+        "裏を返せば、それほど小さなずれで、\nあなたは見分けられていたのです。",
+      ],
+    },
+    why: { you: "まだ見えているところがあります。", other: "回しすぎたダイアルがあります。", lost: "ちょうどいい値は、端末ごとの丸め誤差で決まります。" },
+    verdict: { bare: "ばれる", ok: "ちょうど", odd: "やりすぎ" },
+    dials: [["計算", "計算のくせを消す"], ["ノイズ", "答えをぼかす"], ["時計", "速さを隠す"], ["機械", "機械のくせを隠す"]],
+    trackHow: "計算・速さ・機械のくせから、この数値を出しています。",
+    verdictLabel: "追跡者の判定",
+    scoreLabel: "あなたらしさ",
+    read: { sure: "「間違いなく、あなたです。」", likely: "「ほぼ、あなただと思います。」", doubt: "「まだ、あなただと疑っています。」", edge: "「……分からなくなってきました。」あと一歩で見失います。", no: "「これは、あなたではありません。」" },
+    sp: {
+      conTitle: "印の共有について",
+      conBody: ["この版では、あなたの印を、ほかの体験者と同じ空間に並べます。", "保存するのは、印の形を決める数値(どの計算がどこで正確な答えからずれたか)と、印のIDだけです。名前・IPアドレス・位置・日時は保存しません。", "共有した印は、この端末からいつでも削除できます。"],
+      conYes: "同意してはじめる", conNo: "やめる",
+      declined: "共有に同意した方だけが参加できます。\nひとりで遊べる版はトップページにあります。",
+      enter: "空間に入る", unshare: "共有をやめる", removed: "あなたの印を空間から削除しました。",
+      loading: "みんなの印を集めています…",
+      lead: "丸め方の似た印ほど、近くに並びます。\n自分の印をドラッグして、人混みに紛れてください。",
+      alone: "まだ、ほかに誰もいません。\n紛れこむ人混みがありません。",
+      lost: "人混みに紛れました。\n追跡者には、まわりの印と見分けがつきません。",
+      offline: "共有の空間に、いまはつながりません。",
+      count: (n, k) => `ほかの印 ${n}個 · すぐそばに ${k}個`,
+      you: "YOU",
+      escTime: (k) => `まわりに ${k}個の印`,
+      esc: ["あなたは自分の印をほかの印に寄せて、\n人混みの中に紛れこみました。", "判定を1から0に変えた最後の一歩は、\nたった1 ULPの差でした。", "裏を返せば、ひとりでいる限り、\nそれほど小さなずれで見分けられてしまうのです。"],
+    },
+    tracker: "追跡者", locked: "あなたを捕捉中", lost: "見失った",
+    about: "1 ULP",
+    aboutBody: [
+      "私たちは計算機の答えを、どこでも同じ、正しいものとして信頼している。しかし計算機は 0.1 のような数さえ正確には扱えず、表せる中で最も近い値に丸めている。この丸めが生むわずかなずれが、丸め誤差である。たとえば計算機の中では、0.1 + 0.2 は 0.30000000000000004 になる。",
+      "そのずれの現れ方は、端末ごとにわずかに異なる。名前も顔も含まないこの小さな差異は、端末を見分ける手がかりとなり、ウェブ上で人を追跡する技術(フィンガープリンティング)にも用いられている。",
+      "本作品は、あなたの端末が持つ丸め誤差を一つの印として描き出す。画面に現れる追跡者は、ウェブサイトに埋め込まれ、こうした差異から人を見分ける追跡プログラムの写し身であり、印だけを手がかりにあなたの端末を探し続ける。鑑賞者は、実際のブラウザが用いる対策を手がかりに、自らの端末を無数の端末と見分けのつかないものへと変え、追跡からの逃走を試みる。見えない識別子から逃れるために、私たちは何を手放さなければならないのか。",
+    ],
+    creditTitle: "クレジット",
+    close: "閉じる",
+    credit: "makobouzu (Makoto Amano)",
+  },
+};
+let lang = (navigator.language || "en").startsWith("ja") ? "ja" : "en";
+try { lang = localStorage.getItem("ulp.lang") || lang; } catch {}
+const $ = (id) => document.getElementById(id);
+const MONO = (getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "monospace") + ", ui-monospace, monospace";
+
+// ------------------------------------------------------------------ double-double arithmetic (only + − × ÷: identical on every IEEE 754 machine)
+const SPLIT = 134217729;
+const twoSum = (a, b) => { const s = a + b, v = s - a; return [s, (a - (s - v)) + (b - v)]; };
+const qts = (a, b) => { const s = a + b; return [s, b - (s - a)]; };
+const twoProd = (a, b) => {
+  const p = a * b;
+  let t = SPLIT * a; const ah = t - (t - a), al = a - ah;
+  t = SPLIT * b; const bh = t - (t - b), bl = b - bh;
+  return [p, ((ah * bh - p) + ah * bl + al * bh) + al * bl];
+};
+const add = (x, y) => { const [s, e] = twoSum(x[0], y[0]); return qts(s, e + x[1] + y[1]); };
+const neg = (x) => [-x[0], -x[1]];
+const sub = (x, y) => add(x, neg(y));
+const mul = (x, y) => { const [p, e] = twoProd(x[0], y[0]); return qts(p, e + x[0] * y[1] + x[1] * y[0]); };
+const mulD = (x, d) => { const [p, e] = twoProd(x[0], d); return qts(p, e + x[1] * d); };
+const div = (x, y) => {
+  const q1 = x[0] / y[0]; let r = sub(x, mul(y, [q1, 0]));
+  const q2 = r[0] / y[0]; r = sub(r, mul(y, [q2, 0]));
+  const q3 = r[0] / y[0];
+  return add(qts(q1, q2), [q3, 0]);
+};
+const D = (v) => [v, 0];
+const TWO_PI = [6.283185307179586, 2.4492935982947064e-16];
+const LN2 = [0.6931471805599453, 2.3190468138462996e-17];
+const scale2 = (x, k) => { let f = 1; while (k > 0) { f *= 2; k--; } while (k < 0) { f *= 0.5; k++; } return [x[0] * f, x[1] * f]; };
+
+// Taylor series in double-double, enough terms for ~1e-32
+function ddSin(x) {
+  const k = Math.round(x[0] / TWO_PI[0]);
+  const r = sub(x, mulD(TWO_PI, k));
+  const r2 = mul(r, r);
+  let term = r, sum = r;
+  for (let n = 1; n < 26; n++) { term = mul(term, r2); term = div(term, D(-(2 * n) * (2 * n + 1))); sum = add(sum, term); }
+  return sum;
+}
+function ddCos(x) {
+  const k = Math.round(x[0] / TWO_PI[0]);
+  const r = sub(x, mulD(TWO_PI, k));
+  const r2 = mul(r, r);
+  let term = D(1), sum = D(1);
+  for (let n = 1; n < 26; n++) { term = mul(term, r2); term = div(term, D(-(2 * n - 1) * (2 * n))); sum = add(sum, term); }
+  return sum;
+}
+function ddExp(x) {
+  const k = Math.round(x[0] / LN2[0]);
+  const r = sub(x, mulD(LN2, k));
+  let term = D(1), sum = D(1);
+  for (let n = 1; n < 28; n++) { term = div(mul(term, r), D(n)); sum = add(sum, term); }
+  return scale2(sum, k);
+}
+function ddLog(x) { // Newton on exp, seeded by the native log
+  let y = D(Math.log(x[0]));
+  for (let i = 0; i < 3; i++) y = sub(add(y, mul(x, ddExp(neg(y)))), D(1));
+  return y;
+}
+function ddCbrt(x) {
+  let y = D(Math.cbrt(x[0]));
+  for (let i = 0; i < 3; i++) { const y2 = mul(y, y); y = sub(y, div(sub(mul(y2, y), x), mulD(y2, 3))); }
+  return y;
+}
+function ddAtan(x) { // Newton on tan, seeded by the native atan
+  let y = D(Math.atan(x[0]));
+  for (let i = 0; i < 3; i++) { const s = ddSin(y), c = ddCos(y); y = sub(y, mul(sub(div(s, c), x), mul(c, c))); }
+  return y;
+}
+const ideal = { // the exactly rounded answer: the double nearest to the double-double result
+  sin: (v) => ddSin(D(v))[0],
+  cos: (v) => ddCos(D(v))[0],
+  tan: (v) => div(ddSin(D(v)), ddCos(D(v)))[0],
+  exp: (v) => ddExp(D(v))[0],
+  expm1: (v) => sub(ddExp(D(v)), D(1))[0],
+  log: (v) => ddLog(D(v))[0],
+  log1p: (v) => ddLog(twoSum(1, v))[0],
+  cbrt: (v) => ddCbrt(D(v))[0],
+  sinh: (v) => { const e = ddExp(D(v)); return mulD(sub(e, div(D(1), e)), 0.5)[0]; },
+  cosh: (v) => { const e = ddExp(D(v)); return mulD(add(e, div(D(1), e)), 0.5)[0]; },
+  tanh: (v) => { const e = ddExp(D(2 * v)); return div(sub(e, D(1)), add(e, D(1)))[0]; },
+  atan: (v) => ddAtan(D(v))[0],
+};
+// how each sequence turns x ∈ [0,1) into the function's argument
+const FUNCS = [
+  ["sin", (x) => 0.5 + 5 * x], ["cos", (x) => 0.5 + 5 * x], ["tan", (x) => 0.1 + 1.3 * x], ["exp", (x) => -3 + 6 * x],
+  ["expm1", (x) => 0.05 + 3 * x], ["log", (x) => 1.5 + 30 * x], ["log1p", (x) => 0.5 + 9 * x], ["cbrt", (x) => 2 + 500 * x],
+  ["sinh", (x) => 0.2 + 4 * x], ["cosh", (x) => 0.2 + 4 * x], ["tanh", (x) => 0.1 + 2 * x], ["atan", (x) => 0.5 + 20 * x],
+];
+const N = 400; // steps per sequence
+const frac = (v) => v - Math.floor(v);
+const f64 = new Float64Array(1), u32 = new Uint32Array(f64.buffer);
+const bitsOf = (v) => { f64[0] = v; return u32[1].toString(2).padStart(32, "0") + u32[0].toString(2).padStart(32, "0"); };
+const ulps = (a, b) => { f64[0] = a; const ah = u32[1], al = u32[0]; f64[0] = b; return Math.abs((ah - u32[1]) * 4294967296 + (al - u32[0])); };
+
+
+// device-level traits: the GPU's arithmetic and the audio pipeline's rounding (hashed here, never shown or sent)
+function gpuTrait() {
+  try {
+    const c = document.createElement("canvas"); c.width = 64; c.height = 1;
+    const gl = c.getContext("webgl", { preserveDrawingBuffer: true }); if (!gl) return "none";
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "precision highp float;void main(){float x=gl_FragCoord.x*1.31+0.7;float v=fract(sin(x*x*91.7)*43758.5453+exp(x*0.03)*tan(x*0.011));gl_FragColor=vec4(v,fract(v*255.),fract(v*65025.),1.);}"));
+    gl.linkProgram(p); gl.useProgram(p);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(p, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const px = new Uint8Array(64 * 4); gl.readPixels(0, 0, 64, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return Array.from(px).join(",");
+  } catch { return "none"; }
+}
+async function audioTrait() {
+  try {
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!AC) return "none";
+    const ctx = new AC(1, 4500, 44100);
+    const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = 10000;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -50; comp.knee.value = 40; comp.ratio.value = 12; comp.attack.value = 0; comp.release.value = 0.25;
+    o.connect(comp); comp.connect(ctx.destination); o.start(0);
+    const buf = await ctx.startRendering();
+    const d = buf.getChannelData(0); let s = 0;
+    for (let i = 4000; i < 4500; i++) s += Math.abs(d[i]);
+    return s.toString();
+  } catch { return "none"; }
+}
+const fnv = (str, seed) => { let h = seed >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; };
+const rng = (s) => () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+
+// ------------------------------------------------------------------ the print: an orientation field (cores and deltas) traced as evenly spaced ridges
+function makePrint(sig, seqs) { // sig: {h1, h2} · seqs: [{k, dir}] one per function
+  const R = rng(sig.h1);
+  const cls = sig.h2 % 3; // 0 arch · 1 loop · 2 whorl
+  const side = R() < 0.5 ? -1 : 1;
+  const cores = [], deltas = [];
+  const jx = () => (R() - 0.5) * 0.08;
+  if (cls === 1) { cores.push([0.5 + side * 0.04 + jx(), 0.42 + jx()]); deltas.push([0.5 - side * 0.27 + jx(), 0.72 + jx()]); }
+  if (cls === 2) { cores.push([0.47 + jx(), 0.44 + jx()], [0.53 + jx(), 0.47 + jx()]); deltas.push([0.2 + jx(), 0.74 + jx()], [0.8 + jx(), 0.74 + jx()]); }
+  // each sequence that branched bends the field a little, where and how it branched
+  const amp = 12 / Math.max(12, seqs.length);
+  const waves = seqs.map((s, i) => ({ a: s.k < 0 ? 0 : amp * (0.05 + 0.1 * ((s.k % 37) / 37)) * (s.dir || 1), fx: 2 + (i % 4) + R() * 2, fy: 2 + ((i * 7) % 5) + R() * 2, ph: R() * 6.283 }));
+  const th0 = (R() - 0.5) * 0.25;
+  const angle = (x, y) => {
+    let t = th0;
+    if (cls === 0) {
+      const dx = x - 0.5, by = Math.exp(-(((y - 0.55) / 0.3) ** 2));
+      t += Math.atan(-2.4 * dx * by * (1.2 - y));
+    } else {
+      for (const [cx, cy] of cores) t += 0.5 * Math.atan2(y - cy, x - cx);
+      for (const [dx, dy] of deltas) t -= 0.5 * Math.atan2(y - dy, x - dx);
+    }
+    for (const w of waves) t += w.a * Math.sin(w.fx * x * 6.283 + w.ph) * Math.cos(w.fy * y * 6.283 - w.ph);
+    return t;
+  };
+  // fingertip: an oval, a little flatter at the bottom
+  const inside = (x, y) => { const dx = (x - 0.5) / 0.39, dy = (y - 0.52) / (y < 0.52 ? 0.47 : 0.42); return dx * dx + dy * dy < 1; };
+  const dsep = 0.0145, dtest = dsep * 0.62, step = dtest * 0.45;
+  const G = Math.ceil(1 / dtest), grid = new Map();
+  const cell = (x, y) => Math.floor(x / dtest) + Math.floor(y / dtest) * G;
+  const near = (x, y, d, own, ownFrom) => {
+    const cx = Math.floor(x / dtest), cy = Math.floor(y / dtest);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const l = grid.get(cx + i + (cy + j) * G); if (!l) continue;
+      for (const p of l) { if (p.l === own && p.n > ownFrom) continue; if ((p.x - x) ** 2 + (p.y - y) ** 2 < d * d) return true; }
+    }
+    return false;
+  };
+  const lines = [];
+  const seeds = [];
+  for (let gy = 0; gy < 1; gy += dsep * 1.6) for (let gx = 0; gx < 1; gx += dsep * 1.6) seeds.push([gx + R() * dsep, gy + R() * dsep]);
+  // start near the centre so ridges grow outwards
+  seeds.sort((a, b) => ((a[0] - 0.5) ** 2 + (a[1] - 0.48) ** 2) - ((b[0] - 0.5) ** 2 + (b[1] - 0.48) ** 2));
+  let id = 0;
+  for (const [sx, sy] of seeds) {
+    if (!inside(sx, sy) || near(sx, sy, dsep, -1, 0)) continue;
+    const me = id++;
+    const trace = (sgn) => {
+      const pts = []; let x = sx, y = sy, px = 0, py = 0;
+      for (let n = 0; n < 900; n++) {
+        const t = angle(x, y); let vx = Math.cos(t), vy = Math.sin(t);
+        if (n === 0) { vx *= sgn; vy *= sgn; } else if (vx * px + vy * py < 0) { vx = -vx; vy = -vy; }
+        px = vx; py = vy;
+        x += vx * step; y += vy * step;
+        if (!inside(x, y) || near(x, y, dtest, me, -1)) break;
+        if (R() < 0.0035) break; // a ridge ending (minutia)
+        pts.push([x, y]);
+      }
+      return pts;
+    };
+    const fw = trace(1), bw = trace(-1);
+    const pts = [...bw.reverse(), [sx, sy], ...fw];
+    if (pts.length < 6) continue;
+    pts.forEach(([x, y], n) => { const c = cell(x, y); const l = grid.get(c) || []; l.push({ x, y, l: me, n }); grid.set(c, l); });
+    lines.push(pts);
+  }
+  // grow from the core outwards, so the seal keeps its round outline while it forms
+  const mid = (L) => { const [x, y] = L[L.length >> 1]; return (x - 0.5) ** 2 + (y - 0.5) ** 2; };
+  lines.sort((p, q) => mid(p) - mid(q));
+  return { cls, lines };
+}
+
+
+// ------------------------------------------------------------------ sequences under any way of computing
+const X0 = 0.3183098861837907; // the same starting value everywhere (1/π)
+let IDEAL = null; // the exactly rounded trajectories, computed once
+function idealTrajectories() {
+  if (IDEAL) return IDEAL;
+  IDEAL = FUNCS.map(([name, arg]) => {
+    const fb = new Float64Array(N), yb = new Float32Array(N);
+    let b = X0;
+    for (let n = 0; n < N; n++) { fb[n] = ideal[name](arg(b)); b = frac(Math.abs(fb[n]) * 997); yb[n] = b; }
+    return { fb, yb };
+  });
+  return IDEAL;
+}
+// run sequence i with the function fn; it follows the ideal exactly until the first answer that differs
+function runOne(i, fn) {
+  const [name, arg] = FUNCS[i], { fb, yb } = idealTrajectories()[i];
+  if (fn === ideal[name]) return { name, k: -1, dir: 0, gap: 0, ya: yb, yb, bitsA: "", bitsB: "" };
+  const ya = new Float32Array(N);
+  let a = X0, k = -1, dir = 0, gap = 0, bitsA = "", bitsB = "";
+  for (let n = 0; n < N; n++) {
+    const fa = fn(arg(a));
+    if (k < 0 && fa !== fb[n]) { k = n; dir = Math.sign(fa - fb[n]); gap = ulps(fa, fb[n]); bitsA = bitsOf(fa); bitsB = bitsOf(fb[n]); }
+    a = frac(Math.abs(fa) * 997); ya[n] = a;
+  }
+  return { name, k, dir, gap, ya, yb, bitsA, bitsB };
+}
+const runSequences = (fns) => FUNCS.map((_, i) => runOne(i, fns[i]));
+
+// ------------------------------------------------------------------ the same kind of sequences, computed by the GPU in 32-bit floats
+// GPUs are free to round sin, exp, pow… their own way, so this is where devices differ most, even when the browser's own maths is exact
+const fr = Math.fround;
+const GFUNCS = [ // name, c0, c1 (argument = c0 + c1·x), the exact function in double-double
+  ["sin", 0.5, 5, (a) => ddSin(D(a))[0]],
+  ["cos", 0.5, 5, (a) => ddCos(D(a))[0]],
+  ["tan", 0.1, 1.3, (a) => div(ddSin(D(a)), ddCos(D(a)))[0]],
+  ["exp", -3, 6, (a) => ddExp(D(a))[0]],
+  ["log", 1.5, 30, (a) => ddLog(D(a))[0]],
+  ["pow", 0.5, 4, (a) => ddExp(mulD(ddLog(D(a)), fr(1.7)))[0]],
+  ["atan", 0.5, 20, (a) => ddAtan(D(a))[0]],
+  ["exp2", -4, 8, (a) => ddExp(mulD(LN2, a))[0]],
+];
+const GN = N, X0F = fr(0.3183098861837907);
+const F32 = new Float32Array(1), U32F = new Uint32Array(F32.buffer);
+const ulps32 = (a, b) => { F32[0] = a; const x = U32F[0]; F32[0] = b; return Math.abs(x - U32F[0]); };
+const fix24 = (v) => Math.floor(v * 16777216);
+
+// the exactly rounded float32 path, step by step, as a GPU with perfect sin, exp… would compute it
+function idealGpuTrajectory([, c0, c1, f]) {
+  const out = new Float32Array(GN), A = fr(c0), B = fr(c1);
+  let x = X0F;
+  for (let n = 0; n < GN; n++) {
+    const a = fr(A + fr(B * x)), y = fr(f(a)), t = fr(Math.abs(y) * 997);
+    x = fr(t - Math.floor(t)); out[n] = x;
+  }
+  return out;
+}
+
+// run all eight sequences on the GPU; returns null where the GPU cannot do it in high precision
+function gpuRaw() {
+  try {
+    const W = GN, H = GFUNCS.length;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const gl = c.getContext("webgl", { preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: false });
+    if (!gl) return null;
+    const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+    if (!hp || hp.precision < 23) return null;
+    const lit = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+    const fs = `precision highp float;
+float f(int g, float a){ ${GFUNCS.map((q, i) => `if(g==${i}) return ${q[0] === "pow" ? "pow(a, 1.7)" : `${q[0]}(a)`};`).join(" ")} return 0.0; }
+vec2 cf(int g){ ${GFUNCS.map((q, i) => `if(g==${i}) return vec2(${lit(q[1])}, ${lit(q[2])});`).join(" ")} return vec2(0.0); }
+void main(){
+  int g = int(gl_FragCoord.y); float n = floor(gl_FragCoord.x); float x = ${X0F};
+  vec2 k = cf(g);
+  for (int i = 0; i < ${GN}; i++) { if (float(i) > n) break; float a = k.x + k.y * x; float y = f(g, a); float t = abs(y) * 997.0; x = fract(t); }
+  float v = floor(x * 16777216.0);
+  float r = floor(v / 65536.0), gg = floor((v - r * 65536.0) / 256.0), b = v - r * 65536.0 - gg * 256.0;
+  gl_FragColor = vec4(r, gg, b, 255.0) / 255.0;
+}`;
+    const vs = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }";
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+    const v = mk(gl.VERTEX_SHADER, vs), f = mk(gl.FRAGMENT_SHADER, fs);
+    if (!v || !f) return null;
+    const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.disable(gl.DITHER); gl.viewport(0, 0, W, H);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return GFUNCS.map((_, g) => { const out = new Float32Array(W); for (let n = 0; n < W; n++) { const o = (g * W + n) * 4; out[n] = (px[o] * 65536 + px[o + 1] * 256 + px[o + 2]) / 16777216; } return out; });
+  } catch { return null; }
+}
+
+// compare the GPU's path with the exact one: where it first leaves, which way, by how much
+function gpuSequences() {
+  const raw = gpuRaw();
+  if (!raw) return [];
+  return GFUNCS.map((q, g) => {
+    const yb = idealGpuTrajectory(q), ya = raw[g];
+    let k = -1, dir = 0, gap = 0;
+    for (let n = 0; n < GN; n++) if (fix24(ya[n]) !== fix24(yb[n])) { k = n; dir = Math.sign(ya[n] - yb[n]); gap = Math.min(9999, ulps32(ya[n], yb[n])); break; }
+    return { name: `gpu ${q[0]}`, k, dir, gap, ya, yb, bitsA: "", bitsB: "" };
+  });
+}
+// the machine dial hides the GPU's habits: the further it turns, the more GPU sequences fall back to the exact path
+const gpuShown = (rows, hw) => rows.map((r, i) => (i < Math.round((hw / 100) * rows.length) ? { ...r, k: -1, dir: 0, gap: 0, ya: r.yb } : r));
+
+const sameSeq = (a, b) => a.k === b.k && a.dir === b.dir && a.gap === b.gap;
+
+function sigOf(seqs, gpu, aud) {
+  const trait = seqs.map((s) => `${s.name}:${s.k}:${s.dir}:${s.gap}`).join("|") + "|" + gpu + "|" + aud;
+  const h1 = fnv(trait, 2166136261), h2 = fnv(trait, 0x811c9dc5 ^ 0x9e3779b9);
+  return { h1, h2, code: (h1 >>> 0).toString(16).toUpperCase().padStart(8, "0").slice(0, 6) };
+}
+
+// ------------------------------------------------------------------ disguises: the tactics browsers use against fingerprinting
+// "other": the same function by another formula, as a different engine might compute it
+const ALT = {
+  sin: (x) => Math.cos(x - Math.PI / 2),
+  cos: (x) => Math.sin(x + Math.PI / 2),
+  tan: (x) => Math.sin(x) / Math.cos(x),
+  exp: (x) => Math.pow(Math.E, x),
+  expm1: (x) => Math.exp(x) - 1,
+  log: (x) => Math.log2(x) * Math.LN2,
+  log1p: (x) => Math.log(1 + x),
+  cbrt: (x) => Math.pow(x, 1 / 3),
+  sinh: (x) => (Math.exp(x) - Math.exp(-x)) / 2,
+  cosh: (x) => (Math.exp(x) + Math.exp(-x)) / 2,
+  tanh: (x) => { const e = Math.exp(2 * x); return (e - 1) / (e + 1); },
+  atan: (x) => Math.asin(x / Math.sqrt(1 + x * x)),
+};
+const fnOf = (name, mode) => (mode === 1 ? ideal[name] : mode === 2 ? ALT[name] : Math[name]);
+const i64 = new BigInt64Array(f64.buffer);
+const nudge = (v, d) => { if (!isFinite(v)) return v; if (v === 0) return d * 5e-324; f64[0] = v; i64[0] += BigInt(v > 0 ? d : -d); return f64[0]; };
+// noise: with probability p, the answer moves one ULP up or down (fresh on every call)
+const noisy = (fn, p) => (p <= 0 ? fn : (x) => { const v = fn(x); return Math.random() < p ? nudge(v, Math.random() < 0.5 ? -1 : 1) : v; });
+const coarse = () => Math.floor(performance.now() / 100) * 100;
+const fine = () => performance.now();
+
+// ------------------------------------------------------------------ the tracker: memorises the device once, then keeps asking its own questions
+const PROBES = FUNCS.map(([, arg]) => Array.from({ length: 24 }, (_, j) => arg(frac(0.1372 + j * 0.6180339887498949))));
+let sink = 0;
+function perCall(fn, xs, M, clock) { const t0 = clock(); let s = 0; for (let m = 0; m < M; m++) s += fn(xs[m % xs.length]); const t = clock() - t0; sink += s; return t / M; }
+function loopMs(L, clock) { const t0 = clock(); let x = 1.0000001; for (let i = 0; i < L; i++) x = x * 1.0000001 + 1e-12; sink += x; return clock() - t0; }
+// three runs of the speed test; trusted only when the clock gives consistent, non-zero readings
+function speed(L, clock) {
+  const r = [loopMs(L, clock), loopMs(L, clock), loopMs(L, clock)].sort((a, b) => a - b);
+  return r[0] > 0 && r[2] / r[0] < 1.6 ? r[1] : 0;
+}
+
+function memorise(gpu, aud) {
+  const nat = PROBES.map((xs, i) => xs.map((x) => Math[FUNCS[i][0]](x)));
+  const dist = PROBES.map((xs, i) => xs.map((x, j) => (nat[i][j] !== ideal[FUNCS[i][0]](x) ? j : -1)).filter((j) => j >= 0));
+  let L = 200000; const t = loopMs(L, fine); if (t > 0) L = Math.round(L * Math.min(40, 6 / t));
+  const base = speed(L, fine);
+  const ns = PROBES.map((xs, i) => Math.min(perCall(Math[FUNCS[i][0]], xs, 20000, fine), perCall(Math[FUNCS[i][0]], xs, 20000, fine)));
+  return { nat, dist, L, base, ns, gpu, aud };
+}
+
+// what the tracker can still tell from a disguised device; each clue has a weight (evidence that it is you)
+// cfg: { fns, maths (0 own · 1 other · 2 exact), hw (0 as is · 1 shake · 2 hide), res (clock resolution, ms) }
+// link clues tie the device to the one memorised; odd clues make it stand out as a new, trackable device
+function observe(mem, cfg) {
+  const ev = T[lang].ev, clues = [];
+  if (mem.gpu !== "none" || mem.aud !== "none") {
+    if (cfg.hw === 0) clues.push({ k: "hw", link: true, t: ev.hw });
+    if (cfg.hw === 1) clues.push({ k: "odd", t: ev.hwShake });
+  }
+  // ask each question nine times and take the most common answer
+  let flicker = false, mine = 0;
+  FUNCS.forEach(([name], i) => {
+    const fn = cfg.fns[i], xs = PROBES[i], js = mem.dist[i].length ? mem.dist[i] : [0, 1, 2];
+    let same = 0;
+    for (const j of js) {
+      const seen = new Map();
+      for (let r = 0; r < 9; r++) { const v = fn(xs[j]); seen.set(v, (seen.get(v) || 0) + 1); }
+      if (seen.size > 1) flicker = true;
+      const top = [...seen].sort((a, b) => b[1] - a[1])[0][0];
+      if (top === mem.nat[i][j]) same++;
+    }
+    if (mem.dist[i].length && same * 2 >= mem.dist[i].length) mine++;
+  });
+  if (mine) clues.push({ k: "maths", link: true, t: cfg.maths === 1 ? ev.mineAlt : ev.mine });
+  if (flicker) clues.push({ k: "odd", t: mine ? ev.noiseRead : ev.noiseRare });
+  // timing: only when its clock can actually measure
+  const res = cfg.res, clock = res <= 0.005 ? fine : () => Math.floor(performance.now() / res) * res;
+  if (mem.base > 0) {
+    const now = speed(mem.L, clock);
+    if (now > 0) {
+      if (Math.abs(now / mem.base - 1) < 0.35) clues.push({ k: "speed", link: true, t: ev.speed });
+      if (cfg.maths === 2 && FUNCS.some((f, i) => mem.ns[i] > 0 && perCall(cfg.fns[i], PROBES[i], 1500, clock) > 6 * mem.ns[i])) clues.push({ k: "odd", t: ev.slow });
+    }
+  }
+  const status = clues.some((c) => c.link) ? "you" : clues.length ? "other" : "lost";
+  return { status, clues: clues.sort((a, b) => (b.link ? 1 : 0) - (a.link ? 1 : 0)) };
+}
+
+// ------------------------------------------------------------------ drawing
+// colours: read through a probe so light-dark() is resolved to a real colour the canvas understands
+const probe = document.createElement("i"); probe.style.display = "none"; document.body.append(probe);
+const css = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+const fit = (cv) => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); return { g, w: r.width, h: r.height }; };
+
+// notes: [{i, text}] drawn as patent-style leader lines from the print to numbered labels
+function drawPrint(id, ...rest) { const { g, w, h } = fit($(id)); if (w && h) drawPrintOn(g, w, h, ...rest); }
+function drawPrintOn(g, w, h, print, shown, ring, sig, colour = "--seal", notes = null, fig = "") {
+  if (notes && w < 320) notes = null; // too narrow for leader lines
+  const S = Math.min(h, w - (notes && notes.length ? 112 : 0)) * (notes ? 0.86 : 0.96), ox = (w - S) / 2, oy = (h - S) / 2;
+  const ink = css(colour);
+  g.clearRect(0, 0, w, h);
+  const cx = ox + S / 2, cy = oy + S / 2, rad = S * 0.45;
+  const inner = S * 0.72, ix = cx - inner / 2, iy = cy - inner / 2;
+  g.strokeStyle = ink; g.fillStyle = ink; g.lineCap = "round"; g.lineJoin = "round";
+  g.lineWidth = Math.max(0.9, inner / 300);
+  // ridges glow faintly, like a print lit from behind glass
+  g.shadowColor = ink; g.shadowBlur = Math.max(2, S * 0.012);
+  const n = Math.floor(print.lines.length * shown);
+  for (let i = 0; i < n; i++) {
+    const L = print.lines[i]; g.beginPath();
+    L.forEach(([x, y], k) => (k ? g.lineTo(ix + x * inner, iy + y * inner) : g.moveTo(ix + x * inner, iy + y * inner)));
+    g.stroke();
+  }
+  g.shadowBlur = 0;
+  if (ring > 0) {
+    g.globalAlpha = Math.min(1, ring);
+    const arc = (r, a0, a1, lw, dash) => { g.lineWidth = lw; g.setLineDash(dash || []); g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke(); g.setLineDash([]); };
+    const TAU = Math.PI * 2, rot = (sig.h2 % 360) * Math.PI / 180;
+    arc(rad, 0, TAU, Math.max(0.8, S / 360));
+    arc(rad - S * 0.055, 0, TAU, Math.max(0.6, S / 500), [S * 0.006, S * 0.012]);
+    // a heavier scanning arc and ticks, turned by the code so no two seals sit alike
+    g.shadowBlur = Math.max(2, S * 0.01);
+    arc(rad + S * 0.014, rot - 0.5, rot + 0.35, Math.max(1.6, S / 110));
+    arc(rad + S * 0.014, rot + Math.PI - 0.2, rot + Math.PI + 0.1, Math.max(1.6, S / 110));
+    g.shadowBlur = 0;
+    g.lineWidth = Math.max(0.6, S / 520);
+    for (let i = 0; i < 120; i++) {
+      const t = (i / 120) * TAU, l = i % 10 === 0 ? S * 0.022 : S * 0.009;
+      g.beginPath(); g.moveTo(cx + Math.cos(t) * (rad - S * 0.004), cy + Math.sin(t) * (rad - S * 0.004));
+      g.lineTo(cx + Math.cos(t) * (rad - S * 0.004 - l), cy + Math.sin(t) * (rad - S * 0.004 - l)); g.stroke();
+    }
+    for (let q = 0; q < 4; q++) {
+      const t = q * Math.PI / 2;
+      g.beginPath(); g.moveTo(cx + Math.cos(t) * (rad + S * 0.006), cy + Math.sin(t) * (rad + S * 0.006));
+      g.lineTo(cx + Math.cos(t) * (rad + S * 0.03), cy + Math.sin(t) * (rad + S * 0.03)); g.stroke();
+    }
+    const chars = Array.from(`${T.en.ring}${T.en.classes[print.cls].toUpperCase()} · ${sig.code} · `);
+    g.font = `400 ${Math.max(5.5, S * 0.022)}px ${MONO}`;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    const rr = rad - S * 0.038;
+    chars.forEach((ch, i) => {
+      const a = -Math.PI / 2 + (i / chars.length) * TAU;
+      g.save(); g.translate(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); g.rotate(a + Math.PI / 2); g.fillText(ch, 0, 0); g.restore();
+    });
+    g.globalAlpha = 1;
+  }
+  if (ring <= 0) { // until the seal is sealed: its outline, dashed
+    g.globalAlpha = 0.5; g.lineWidth = 1; g.setLineDash([3, 5]);
+    g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+  }
+  const lab = Math.max(9, Math.min(S < 500 ? 12 : 24, S * 0.032));
+  if (notes && shown > 0) {
+    g.lineWidth = 0.8; g.font = `400 ${lab}px ${MONO}`; g.textBaseline = "middle";
+    notes.forEach(({ i, text }) => {
+      const a = -Math.PI / 2 + (i / 12) * Math.PI * 2 + 0.12;
+      const x0 = cx + Math.cos(a) * inner * 0.3, y0 = cy + Math.sin(a) * inner * 0.34;
+      const r1 = rad + S * 0.07, x1 = cx + Math.cos(a) * r1, y1 = cy + Math.sin(a) * r1;
+      const right = Math.cos(a) >= 0, tw = g.measureText(text).width;
+      let x2 = x1 + (right ? 10 : -10);
+      if (right && x2 + 4 + tw > w - 2) x2 = w - 6 - tw; if (!right && x2 - 4 - tw < 2) x2 = tw + 6;
+      g.beginPath(); g.arc(x0, y0, 1.6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineTo(x2, y1); g.stroke();
+      g.textAlign = right ? "left" : "right"; g.fillText(text, x2 + (right ? 4 : -4), y1);
+    });
+  }
+  if (fig) { g.font = `500 ${lab + 2}px ${MONO}`; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(fig, cx, Math.min(h - 4, oy + S + lab * 2.6)); }
+}
+
+function drawBranch(seqs, upto) {
+  const { g, w, h } = fit($("branch"));
+  if (!w || !h) return;
+  g.clearRect(0, 0, w, h);
+  const idealC = css("--ideal"), ink = css("--ink"), seal = css("--seal"), mute = css("--mute");
+  const lab = 60, rowH = h / seqs.length, x0 = lab, x1 = w - 4;
+  const X = (n) => x0 + (x1 - x0) * (n / (N - 1));
+  g.font = `400 ${Math.min(11, rowH * 0.7)}px ${MONO}`;
+  g.textBaseline = "middle";
+  seqs.forEach((s, r) => {
+    const cy = rowH * r + rowH / 2, amp = rowH * 0.42;
+    const branched = s.k >= 0 && s.k <= upto;
+    g.fillStyle = branched ? seal : mute; g.textAlign = "left";
+    g.fillText(s.name, 0, cy);
+    const m = Math.min(upto, N - 1);
+    g.strokeStyle = idealC; g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), cy); g.lineTo(X(m), cy); g.stroke();
+    g.strokeStyle = ink; g.lineWidth = 1.2; g.beginPath();
+    for (let n = 0; n <= m; n++) {
+      const off = s.k >= 0 && n >= s.k ? (s.ya[n] - s.yb[n]) * amp : 0;
+      n ? g.lineTo(X(n), cy + off) : g.moveTo(X(n), cy + off);
+    }
+    g.stroke();
+    if (branched) { g.fillStyle = seal; g.beginPath(); g.arc(X(s.k), cy, 2.6, 0, Math.PI * 2); g.fill(); }
+  });
+}
+
+function showBits(s) {
+  if (!s || s.k < 0) { $("bits").innerHTML = ""; return; }
+  const row = (label, a, b) => {
+    let out = "";
+    // sign · exponent · … the last 32 bits of the mantissa (a 1 ULP difference lives at the very end)
+    for (let i = 0; i < 64; i++) {
+      if (i >= 12 && i < 32) { if (i === 12) out += "…"; continue; }
+      const c = a[i]; out += a[i] !== b[i] ? `<i>${c}</i>` : c; if (i === 0 || i === 11) out += " ";
+    }
+    return `<div><b>${label}</b>${out}</div>`;
+  };
+  $("bits").innerHTML = row(T[lang].bitsIdeal, s.bitsB, s.bitsA) + row(T[lang].bitsYou, s.bitsA, s.bitsB) +
+    `<div>${s.name} · step ${s.k} · ${s.gap} ULP</div>`;
+}
+
+const notesOf = (seqs) => seqs.map((q, i) => (q.k >= 0 ? { i, text: `${String(i + 1).padStart(2, "0")} ${q.name}` } : null)).filter(Boolean);
+
+// ------------------------------------------------------------------ one continuous piece: the seal forms, then you call the tracker and turn four dials to slip away
+let state = { phase: "idle", seqs: null, sig: null, print: null, mem: null, t0: 0, raf: 0, f: 0 };
+const DUR = 7000, RING = 900;
+// phases: idle → run (the seal forms) → made (it is yours; you decide when to go on) → chase (the tracker is on you)
+
+// the four dials: real anti-fingerprinting tactics, each 0–100
+const DIALS = ["maths", "noise", "clock", "hw"];
+const dis = { t0: 0, moves: 0, maths: 0, noise: 0, clock: 0, hw: 0, now: null, win: null, raf: 0, busy: 0 };
+
+async function prepare() {
+  const gpuSeqs = gpuSequences();
+  const seqs = [...runSequences(FUNCS.map(([name]) => Math[name])), ...gpuSeqs];
+  const [aud, gpu] = [await audioTrait(), gpuTrait()];
+  const sig = sigOf(seqs, gpu, aud);
+  return { seqs, gpuSeqs, sig, print: makePrint(sig, seqs), gpu, aud, mem: memorise(gpu, aud) };
+}
+
+function frame(now) {
+  const { seqs, sig, print } = state;
+  const t = now - state.t0;
+  const f = Math.min(1, t / DUR);
+  state.f = f;
+  const upto = Math.floor(f * (N - 1));
+  drawBranch(seqs, upto);
+  // the print grows as the sequences branch: ridges appear in proportion to time, faster after each branch
+  const branchedNow = seqs.filter((s) => s.k >= 0 && s.k <= upto).length;
+  const total = Math.max(1, seqs.filter((s) => s.k >= 0).length);
+  const grow = Math.min(1, 0.15 * f + 0.85 * (branchedNow / total) * f + (f >= 1 ? 1 : 0));
+  drawPrint("print", print, grow, t > DUR ? (t - DUR) / RING : 0, sig);
+  if (t < DUR + RING) state.raf = requestAnimationFrame(frame);
+  else { state.phase = "made"; sp.shared = false; paint(); share().finally(() => { sp.shared = true; if (state.phase === "made") paint(); }); }
+}
+
+async function start() {
+  cancelAnimationFrame(state.raf);
+  state.phase = "run";
+  paint();
+  if (!state.seqs) Object.assign(state, await prepare());
+  state.t0 = performance.now();
+  state.raf = requestAnimationFrame(frame);
+}
+
+// where each dial has to sit is decided by this device's own rounding errors and speed, so every device has its own answer
+function windows() {
+  const { seqs, mem, sig } = state;
+  const ks = seqs.map((q) => (q.k < 0 ? 0 : q.k + 1));
+  const errs = mem.dist.map((d) => d.length);
+  const span = (x) => 18 + (((x % 997) + 997) % 997) / 997 * 64; // 18–82
+  const ns = mem.ns.reduce((a, b) => a + b, 0) / mem.ns.length;
+  return {
+    maths: span(errs.reduce((a, e, i) => a + e * (i + 3) * 31, 0) + ks.reduce((a, k) => a + k, 0)),
+    noise: span(seqs.reduce((a, q, i) => a + (q.gap || 0) * 53 + (q.dir > 0 ? 17 : 5) * (i + 1), 0)),
+    clock: span(Math.round(Math.log10(Math.max(1e-7, ns)) * 10) * 137 + (sig.h1 % 97)),
+    hw: span((sig.h2 >>> 0) % 9973),
+  };
+}
+const WIDTH = 9; // ± around the centre
+
+// what the tracker sees for one dial: still visible (bare), hidden (ok), or overdone and conspicuous (odd)
+const judge = (v, c) => (v < c - WIDTH ? "bare" : v > c + WIDTH ? "odd" : "ok");
+
+function compute() {
+  const W = dis.win, order = state.mem.dist.map((d, i) => [d.length, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => x[1]);
+  // calculation: swap this device's functions for exact ones, the most error-prone first
+  const swap = new Set(order.slice(0, Math.round((dis.maths / 100) * 12)));
+  const p = (dis.noise / 100) * 0.6;
+  const fns = FUNCS.map(([name], i) => noisy(swap.has(i) ? ideal[name] : Math[name], p));
+  const seqs = [...runSequences(fns), ...gpuShown(state.gpuSeqs, dis.hw)];
+  // with the machine dial at zero nothing is hidden: the seal is exactly the one you made
+  const hb = Math.round(dis.hw / 12);
+  const sig = hb ? sigOf(seqs, `${state.gpu}|${hb}`, `${state.aud}|${hb}`) : sigOf(seqs, state.gpu, state.aud);
+  // how much of you still shows: each dial counts by how far it is from its right setting, either way
+  // the tracker's verdict is a threshold: above 0.5 it is you (1), at or below it is not (0)
+  const off = DIALS.reduce((a, k) => a + Math.max(0, Math.abs(dis[k] - W[k]) - WIDTH), 0);
+  const score = scoreOf(off);
+  const exposed = score;
+  const status = score > 0.5 ? "you" : "lost";
+  const was = dis.now && dis.now.status;
+  dis.now = { seqs, sig, print: makePrint(sig, seqs), exposed, status };
+  paintPlay();
+  reticle();
+  if (status === "lost" && was === "you") setTimeout(showEscape, 700);
+}
+// near the end the score walks down one ULP at a time: 0.5000000000000002, 0.5000000000000001, then 0.49999999999999994
+const ULP_UP = 2 ** -53, ULP_DOWN = 2 ** -54, NEAR = 20;
+function scoreOf(off) {
+  if (off <= 0) return 0.5 - ULP_DOWN;
+  if (off <= NEAR) return 0.5 + off * ULP_UP;
+  const top = Math.max(NEAR + 1, dis.off0 || 1);
+  return Math.min(1, 0.5 + NEAR * ULP_UP + (0.5 - NEAR * ULP_UP) * ((off - NEAR) / (top - NEAR)));
+}
+const fmt = (x) => String(x);
+
+// drags call this many times a second; draw at most once per frame
+const schedule = () => { if (dis.busy) return; dis.busy = requestAnimationFrame(() => { dis.busy = 0; compute(); }); };
+setInterval(() => { if (state.phase === "chase" && dis.noise > 0 && !document.hidden) compute(); }, 1600);
+
+// a dial in SVG: a 270° track, the setting filled in, and a pointer
+function dialSvg(v, mark) {
+  const a0 = -225, a = a0 + (v / 100) * 270, R = 26, C = 32;
+  const P = (deg, r = R) => [C + Math.cos((deg * Math.PI) / 180) * r, C + Math.sin((deg * Math.PI) / 180) * r];
+  const arc = (from, to) => { const [x0, y0] = P(from), [x1, y1] = P(to); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${to - from > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+  let ticks = "";
+  for (let i = 0; i <= 10; i++) { const d = a0 + i * 27, [x0, y0] = P(d, 29), [x1, y1] = P(d, i % 5 ? 31 : 32.5); ticks += `<line x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`; }
+  const [px, py] = P(a, 17), [qx, qy] = P(a, 7);
+  return `<svg viewBox="-2 -2 68 68" aria-hidden="true"><g class="tk">${ticks}</g><path class="tr" d="${arc(a0, 45)}"/>` +
+    (v > 0.5 ? `<path class="fl ${mark}" d="${arc(a0, a)}"/>` : "") +
+    `<circle class="kn" cx="${C}" cy="${C}" r="20"/><line class="pt" x1="${qx.toFixed(2)}" y1="${qy.toFixed(2)}" x2="${px.toFixed(2)}" y2="${py.toFixed(2)}"/></svg>`;
+}
+
+function paintPlay() {
+  const t = T[lang], now = dis.now;
+  if (!now) return;
+  drawPrint("print", now.print, 1, 1, now.sig);
+  drawBranch(now.seqs, N - 1);
+  const x = now.exposed;
+  $("tLab").textContent = t.verdictLabel;
+  $("tState").textContent = t.status[now.status];
+  $("tVal").textContent = now.status === "you" ? "1" : "0";
+  $("tScoreLab").textContent = t.scoreLabel;
+  $("tScoreVal").textContent = fmt(x);
+  $("tBar").style.width = `${Math.max(0, Math.min(100, x * 100))}%`;
+  // how the tracker reads you right now
+  $("tHow").textContent = x <= 0.5 ? t.read.no : x <= 0.5 + NEAR * ULP_UP ? t.read.edge : x < 0.7 ? t.read.doubt : x < 0.9 ? t.read.likely : t.read.sure;
+  $("track").dataset.status = now.status;
+  $("lead").textContent = t.lead[now.status];
+  DIALS.forEach((k, i) => {
+    const el = $(`dial-${k}`);
+    el.setAttribute("aria-valuenow", String(dis[k]));
+    el.querySelector(".kv").innerHTML = dialSvg(dis[k], "");
+    el.querySelector(".dl").textContent = t.dials[i][0];
+    el.querySelector(".dd").textContent = t.dials[i][1];
+  });
+}
+
+// the tracker's frame: white, still; it sits on whatever ID it believes it sees
+function reticle() {
+  const cv = $("reticle");
+  const { g, w, h } = fit(cv);
+  g.clearRect(0, 0, w, h);
+  if (state.phase !== "chase" || !dis.now) return; // the shared space draws its own frame
+  const st = dis.now.status, S = Math.min(w, h), cx = w / 2, cy = h / 2, r = Math.min(S / 2, w / 2 - 2, h / 2 - 14), L = r * 0.22;
+  g.strokeStyle = g.fillStyle = css("--ink"); g.lineWidth = 1.2;
+  g.font = `400 10px ${MONO}`; g.textBaseline = "bottom"; g.textAlign = "left";
+  if (st === "lost") { g.globalAlpha = 0.6; g.textAlign = "center"; g.fillText(`NO MATCH · ${fmt(dis.now.exposed)}`, cx, cy - r - 4); g.globalAlpha = 1; return; }
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    g.beginPath(); g.moveTo(cx + sx * r, cy + sy * (r - L)); g.lineTo(cx + sx * r, cy + sy * r); g.lineTo(cx + sx * (r - L), cy + sy * r); g.stroke();
+  }
+  g.fillText(`MATCH · ${fmt(dis.now.exposed)}`, cx - r, cy - r - 4);
+}
+
+function chase() {
+  state.phase = "chase";
+  dis.win = windows();
+  dis.off0 = DIALS.reduce((a, k) => a + Math.max(0, dis.win[k] - WIDTH), 0); // all dials at 0: the score is exactly 1
+  DIALS.forEach((k) => (dis[k] = 0));
+  dis.t0 = performance.now(); dis.moves = 0;
+  paint();
+  compute();
+}
+
+// the moment you get away: how long it took, and why your answer was yours alone
+function showEscape() {
+  if (!dis.now || dis.now.status !== "lost") return;
+  const t = T[lang], sec = Math.round((performance.now() - dis.t0) / 1000);
+  $("escTitle").textContent = t.esc.title;
+  $("escTime").textContent = t.esc.time(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`, dis.moves);
+  $("escVals").hidden = true;
+  // the last step, drawn: one ULP down, and the verdict flips
+  const step = `<div class="escstep"><div class="eh"><span>${t.esc.score}</span><span>${t.esc.verdict}</span></div>` +
+    `<div class="er you"><b class="mono">${fmt(0.5 + ULP_UP)}</b><em>${t.esc.v1}</em></div>` +
+    `<div class="ed mono">↓ 1 ULP</div>` +
+    `<div class="er"><b class="mono">${fmt(0.5 - ULP_DOWN)}</b><em>${t.esc.v0}</em></div></div>`;
+  const [p1, ...rest] = t.esc.body;
+  $("escBody").innerHTML = `<p>${p1}</p>` + step + rest.map((x) => `<p>${x}</p>`).join("");
+  $("escClose").textContent = t.close;
+  $("esc").hidden = false;
+}
+
+function openConsent() {
+  const t = T[lang];
+  $("conTitle").textContent = t.sp.conTitle;
+  $("conBody").innerHTML = t.sp.conBody.map((x) => `<p>${x}</p>`).join("");
+  $("conYes").textContent = t.sp.conYes; $("conNo").textContent = t.sp.conNo;
+  $("con").hidden = false; $("conYes").focus();
+}
+$("conYes").addEventListener("click", () => { sp.consent = true; $("con").hidden = true; start(); });
+$("conNo").addEventListener("click", () => { $("con").hidden = true; $("lead").textContent = T[lang].sp.declined; });
+
+function openSheet() {
+  const t = T[lang];
+  $("howTitle").textContent = t.about;
+  $("howBody").innerHTML = t.aboutBody.map((p) => `<p>${p}</p>`).join("") + `<div class="credit"><h3 class="lbl">${t.creditTitle}</h3><p>${t.credit}</p></div>`;
+  $("howClose").textContent = t.close;
+  $("how").hidden = false;
+  $("howClose").focus();
+}
+
+// ------------------------------------------------------------------ many visitors: shared seals, mapped in 3D by how alike their rounding is
+// what is shared: only the numbers that shape a seal (where each sequence first left the exact answer, and a speed bucket)
+const DIMV = 21;
+function vecOf(seqs, mem) {
+  const v = seqs.slice(0, 20).map((q) => (q.k < 0 ? 1 : Math.min(0.9999, q.k / N)));
+  while (v.length < 20) v.push(1);
+  const ns = mem.ns.reduce((a, b) => a + b, 0) / mem.ns.length;
+  v.push(Math.max(0, Math.min(1, (Math.log10(Math.max(1e-9, ns)) + 8.5) / 2.5)));
+  return v.map((x) => Math.round(x * 1e4) / 1e4);
+}
+const seqsOfV = (v) => v.slice(0, 20).map((x, i) => ({ name: String(i), k: x >= 0.9999 ? -1 : Math.round(x * N), dir: 1, gap: 0 }));
+const printOfV = (v, h1, h2, code) => { const sig = { h1, h2, code }; return { sig, print: makePrint(sig, seqsOfV(v)) }; };
+
+const sp = { consent: false, mine: null, others: [], ready: false, err: "", P: null, origin: null, trail: [], yaw: 0.6, pitch: 0.55, dist: 3.9, drag: null, sel: -1, raf: 0, last: 0, field: null, basis: null, me: null, won: false, seen: 0 };
+const loadMine = () => { try { return JSON.parse(localStorage.getItem("ulp.mine") || "[]"); } catch { return []; } };
+const saveMine = (a) => { try { localStorage.setItem("ulp.mine", JSON.stringify(a.slice(-20))); } catch {} };
+
+async function share() {
+  const v = vecOf(state.seqs, state.mem);
+  sp.me = { v, h1: state.sig.h1 >>> 0, h2: state.sig.h2 >>> 0, code: state.sig.code, cls: state.print.cls };
+  try {
+    const r = await fetch("/api/seals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sp.me) });
+    if (!r.ok) throw new Error(String(r.status));
+    const { id, key } = await r.json();
+    sp.mine = { id, key };
+    saveMine([...loadMine(), sp.mine]);
+  } catch (e) { sp.err = String(e.message || e); }
+}
+async function fetchOthers() {
+  try {
+    const r = await fetch("/api/seals", { cache: "no-store" });
+    if (!r.ok) throw new Error(String(r.status));
+    const mineIds = new Set(loadMine().map((m) => m.id));
+    sp.others = ((await r.json()).seals || []).filter((s) => !mineIds.has(s.id) && Array.isArray(s.v) && s.v.length === DIMV);
+  } catch (e) { sp.err = sp.err || String(e.message || e); sp.others = []; }
+}
+
+// a 3D map from 21 numbers: principal components of everyone's vectors (you included), scaled into the room
+function layout() {
+  const all = [...sp.others.map((o) => o.v), sp.me.v];
+  const n = all.length, mean = new Array(DIMV).fill(0);
+  all.forEach((v) => v.forEach((x, i) => (mean[i] += x / n)));
+  const X = all.map((v) => v.map((x, i) => x - mean[i]));
+  const C = Array.from({ length: DIMV }, (_, i) => Array.from({ length: DIMV }, (_, j) => X.reduce((a, r) => a + r[i] * r[j], 0) / Math.max(1, n - 1)));
+  const comps = [];
+  const rand = rng(12345);
+  for (let c = 0; c < 3; c++) {
+    let b = Array.from({ length: DIMV }, () => rand() - 0.5);
+    for (let it = 0; it < 60; it++) {
+      let nb = C.map((row) => row.reduce((a, x, j) => a + x * b[j], 0));
+      comps.forEach((q) => { const d = nb.reduce((a, x, j) => a + x * q[j], 0); nb = nb.map((x, j) => x - d * q[j]); });
+      const L = Math.hypot(...nb) || 1; b = nb.map((x) => x / L);
+    }
+    comps.push(b);
+  }
+  const proj = (v) => comps.map((q) => v.reduce((a, x, i) => a + (x - mean[i]) * q[i], 0));
+  const P = all.map(proj), sc = [0, 1, 2].map((c) => Math.max(1e-6, ...P.map((p) => Math.abs(p[c]))));
+  sp.basis = { proj, sc };
+  const place = (v) => { const p = proj(v); return { x: (p[0] / sc[0]) * 0.95, z: (p[1] / sc[1]) * 0.95, y: 0.12 + 0.22 * (p[2] / sc[2] + 1) }; };
+  sp.others.forEach((o) => (o.p = place(o.v)));
+  sp.origin = place(sp.me.v);
+  sp.P = { ...sp.origin };
+  sp.trail = [{ x: sp.P.x, z: sp.P.z }];
+  // the crowd as terrain: where many seals sit close together, the ground rises
+  const G = 36, F = [];
+  for (let gz = 0; gz < G; gz++) { const row = []; for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); let d = 0; sp.others.forEach((o) => { const dx = x - o.p.x, dz = z - o.p.z; d += Math.exp(-(dx * dx + dz * dz) / 0.02); }); row.push(d); } F.push(row); }
+  const mx = Math.max(1, ...F.flat());
+  sp.field = { G, F: F.map((r) => r.map((d) => (0.32 * d) / mx)) };
+}
+const groundAt = (x, z) => {
+  if (!sp.field) return 0;
+  const { G, F } = sp.field, fx = ((x + 1.2) / 2.4) * (G - 1), fz = ((z + 1.2) / 2.4) * (G - 1);
+  const ix = Math.max(0, Math.min(G - 2, Math.floor(fx))), iz = Math.max(0, Math.min(G - 2, Math.floor(fz))), tx = fx - ix, tz = fz - iz;
+  return F[iz][ix] * (1 - tx) * (1 - tz) + F[iz][ix + 1] * tx * (1 - tz) + F[iz + 1][ix] * (1 - tx) * tz + F[iz + 1][ix + 1] * tx * tz;
+};
+
+// what you present while you wander: a mix of the seals around you, and your own the more you stay near it
+function presented() {
+  const pts = [{ p: sp.origin, v: sp.me.v }, ...sp.others];
+  let W = 0; const v = new Array(DIMV).fill(0);
+  pts.forEach((o) => { const d2 = (o.p.x - sp.P.x) ** 2 + (o.p.z - sp.P.z) ** 2; const w = 1 / (d2 + 0.002) ** 2; W += w; o.v.forEach((x, i) => (v[i] += w * x)); });
+  return v.map((x) => x / W);
+}
+
+// the tracker: you are you while no crowd of K others surrounds you
+const RAD = 0.09;
+function track() {
+  const n = sp.others.length;
+  if (!n) return { score: 1, status: "alone", near: 0 };
+  const K = Math.min(3, n);
+  const d = sp.others.map((o) => Math.hypot(o.p.x - sp.P.x, o.p.z - sp.P.z)).sort((a, b) => a - b);
+  const dK = d[K - 1], near = d.filter((x) => x <= RAD).length;
+  if (dK <= RAD) return { score: 0.5 - ULP_DOWN, status: "lost", near };
+  const rel = (dK - RAD) / RAD;
+  const score = rel < 0.25 ? 0.5 + Math.max(1, Math.ceil((rel / 0.25) * NEAR)) * ULP_UP : Math.min(1, 0.5 + NEAR * ULP_UP + 0.5 * Math.min(1, (rel - 0.25) / 6));
+  return { score, status: "you", near };
+}
+
+// camera and projection
+function cam(w, h) {
+  const { yaw, pitch, dist } = sp, C = [dist * Math.cos(pitch) * Math.sin(yaw), dist * Math.sin(pitch), dist * Math.cos(pitch) * Math.cos(yaw)];
+  const T0 = [0, 0.12, 0], f = [T0[0] - C[0], T0[1] - C[1], T0[2] - C[2]], fl = Math.hypot(...f); f.forEach((x, i) => (f[i] = x / fl));
+  const r = [-f[2], 0, f[0]], rl = Math.hypot(...r); r.forEach((x, i) => (r[i] = x / rl));
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const F = Math.min(w, h) * 1.35;
+  const pr = (x, y, z) => { const d = [x - C[0], y - C[1], z - C[2]]; const zc = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; return [w / 2 + ((d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / zc) * F, h / 2 - ((d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / zc) * F, zc]; };
+  const ray = (sx, sy) => { const a = (sx - w / 2) / F, b = -(sy - h / 2) / F; const d = [f[0] + r[0] * a + u[0] * b, f[1] + r[1] * a + u[1] * b, f[2] + r[2] * a + u[2] * b]; if (d[1] >= -1e-6) return null; const t = -C[1] / d[1]; return { x: C[0] + t * d[0], z: C[2] + t * d[2] }; };
+  return { pr, ray };
+}
+
+function drawSpace(now) {
+  if (state.phase !== "space") { sp.raf = 0; return; }
+  const cv = $("space"), { g, w, h } = fit(cv);
+  if (!sp.drag && !sp.won) sp.yaw += (now - (sp.last || now)) * 0.00004;
+  sp.last = now;
+  const { pr } = cam(w, h), ink = css("--ink"), mute = css("--mute"), red = css("--red");
+  g.clearRect(0, 0, w, h);
+  // floor grid
+  g.lineWidth = 0.6; g.strokeStyle = "rgba(236,235,230,0.14)";
+  for (let i = -6; i <= 6; i++) {
+    const a = i / 5;
+    let p = pr(a, 0, -1.2), q = pr(a, 0, 1.2); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke();
+    p = pr(-1.2, 0, a); q = pr(1.2, 0, a); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke();
+  }
+  g.fillStyle = "rgba(236,235,230,0.28)";
+  for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const p = pr(i / 5, 0, j / 5); g.fillRect(p[0] - 0.8, p[1] - 0.8, 1.6, 1.6); }
+  // the crowd's terrain, as contour-like ridges
+  if (sp.field && sp.others.length) {
+    const { G, F } = sp.field;
+    g.lineWidth = 0.9;
+    for (let gz = 0; gz < G; gz += 1) {
+      g.beginPath(); let any = false;
+      for (let gx = 0; gx < G; gx++) {
+        const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1), y = F[gz][gx];
+        const p = pr(x, y, z); gx ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); if (y > 0.01) any = true;
+      }
+      if (any) { g.strokeStyle = "rgba(236,235,230,0.32)"; g.stroke(); }
+    }
+  }
+  // everyone else: a pin and a ring, a code beside the ones near you
+  const ord = sp.others.map((o, i) => [pr(o.p.x, o.p.y, o.p.z)[2], i]).sort((a, b) => b[0] - a[0]);
+  g.font = `400 9px ${MONO}`; g.textBaseline = "middle";
+  ord.forEach(([, i]) => {
+    const o = sp.others[i], base = pr(o.p.x, groundAt(o.p.x, o.p.z), o.p.z), top = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z);
+    const sel = i === sp.sel;
+    g.strokeStyle = sel ? ink : "rgba(236,235,230,0.55)"; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(base[0], base[1]); g.lineTo(top[0], top[1]); g.stroke();
+    g.beginPath(); g.ellipse(base[0], base[1], 4, 1.6, 0, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = sel ? ink : "rgba(236,235,230,0.8)";
+    g.beginPath(); g.arc(top[0], top[1], sel ? 3.2 : 2.2, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(top[0], top[1], sel ? 7 : 5, 0, Math.PI * 2); g.stroke();
+    const dme = Math.hypot(o.p.x - sp.P.x, o.p.z - sp.P.z);
+    if (sel || dme < RAD * 2.2) { g.fillStyle = mute; g.textAlign = "left"; g.fillText(o.code, top[0] + 8, top[1]); }
+  });
+  // your path and you
+  g.strokeStyle = "rgba(236,235,230,0.5)"; g.setLineDash([2, 3]); g.lineWidth = 1; g.beginPath();
+  sp.trail.forEach((q, i) => { const p = pr(q.x, groundAt(q.x, q.z) + 0.002, q.z); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.stroke(); g.setLineDash([]);
+  const gy = groundAt(sp.P.x, sp.P.z), yb = pr(sp.P.x, gy, sp.P.z), yt = pr(sp.P.x, gy + 0.3, sp.P.z);
+  g.strokeStyle = ink; g.lineWidth = 1.4; g.beginPath(); g.moveTo(yb[0], yb[1]); g.lineTo(yt[0], yt[1]); g.stroke();
+  g.beginPath(); g.ellipse(yb[0], yb[1], 9, 3.4, 0, 0, Math.PI * 2); g.stroke();
+  // the radius inside which a crowd hides you
+  g.setLineDash([3, 4]); g.lineWidth = 0.8; g.beginPath();
+  for (let a = 0; a <= 48; a++) { const t = (a / 48) * Math.PI * 2, x = sp.P.x + Math.cos(t) * RAD, z = sp.P.z + Math.sin(t) * RAD; const p = pr(x, groundAt(x, z), z); a ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
+  g.stroke(); g.setLineDash([]);
+  g.fillStyle = ink; g.beginPath(); g.arc(yt[0], yt[1], 4, 0, Math.PI * 2); g.fill();
+  // the tracker's frame on you
+  const tr = sp.tr || track();
+  const L = 9, R = 20;
+  if (tr.status !== "lost") {
+    g.strokeStyle = red; g.fillStyle = red; g.lineWidth = 1.2;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const cx = yt[0], cy = yt[1]; g.beginPath(); g.moveTo(cx + sx * R, cy + sy * (R - L)); g.lineTo(cx + sx * R, cy + sy * R); g.lineTo(cx + sx * (R - L), cy + sy * R); g.stroke(); }
+    g.font = `400 10px ${MONO}`; g.textAlign = "left"; g.textBaseline = "bottom"; g.fillText(`MATCH · ${fmt(tr.score)}`, yt[0] - R, yt[1] - R - 4);
+  } else { g.fillStyle = mute; g.font = `400 10px ${MONO}`; g.textAlign = "left"; g.textBaseline = "bottom"; g.fillText(`NO MATCH · ${fmt(tr.score)}`, yt[0] - R, yt[1] - R - 4); }
+  // your seal as you present it now, small, bottom left
+  if (sp.view) { const S = Math.min(110, w * 0.28); g.save(); g.translate(4, h - S - 16); drawPrintOn(g, S, S, sp.view.print, 1, 1, sp.view.sig); g.restore(); g.fillStyle = mute; g.font = `400 10px ${MONO}`; g.textAlign = "center"; g.textBaseline = "top"; g.fillText(T[lang].sp.you, 4 + S / 2, h - 14); }
+  // a seal you tapped, drawn small in the corner
+  if (sp.sel >= 0 && sp.others[sp.sel]) {
+    const o = sp.others[sp.sel]; o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code);
+    const S = Math.min(120, w * 0.3), x0 = w - S - 4, y0 = 4;
+    g.save(); g.translate(x0, y0); drawPrintOn(g, S, S, o.pp.print, 1, 1, o.pp.sig, "--target"); g.restore();
+    g.fillStyle = mute; g.font = `400 10px ${MONO}`; g.textAlign = "center"; g.textBaseline = "top"; g.fillText(o.code, x0 + S / 2, y0 + S + 2);
+  }
+  sp.raf = requestAnimationFrame(drawSpace);
+}
+
+function updateSpace() {
+  const t = T[lang], tr = track(); sp.tr = tr;
+  const pv = presented();
+  sp.view = printOfV(pv, sp.me.h1, sp.me.h2, state.sig.code);
+  $("tLab").textContent = t.verdictLabel;
+  $("tState").textContent = tr.status === "lost" ? t.status.lost : t.status.you;
+  $("tVal").textContent = tr.status === "lost" ? "0" : "1";
+  $("tScoreLab").textContent = t.scoreLabel;
+  $("tScoreVal").textContent = fmt(tr.score);
+  $("tBar").style.width = `${Math.max(0, Math.min(100, tr.score * 100))}%`;
+  $("track").dataset.status = tr.status === "lost" ? "lost" : "you";
+  $("tHow").hidden = false;
+  $("tHow").textContent = t.sp.count(sp.others.length, tr.near);
+  $("lead").textContent = sp.err && !sp.others.length ? t.sp.offline : tr.status === "alone" ? t.sp.alone : tr.status === "lost" ? t.sp.lost : t.sp.lead;
+  if (tr.status === "lost" && !sp.won) { sp.won = true; setTimeout(showEscapeSpace, 600); }
+  if (tr.status !== "lost") sp.won = false;
+}
+
+function showEscapeSpace() {
+  if (!sp.tr || sp.tr.status !== "lost") return;
+  const t = T[lang];
+  $("escTitle").textContent = t.esc.title;
+  $("escTime").textContent = t.sp.escTime(sp.tr.near);
+  $("escVals").hidden = true;
+  const step = `<div class="escstep"><div class="eh"><span>${t.esc.score}</span><span>${t.esc.verdict}</span></div>` +
+    `<div class="er you"><b class="mono">${fmt(0.5 + ULP_UP)}</b><em>${t.esc.v1}</em></div><div class="ed mono">↓ 1 ULP</div>` +
+    `<div class="er"><b class="mono">${fmt(0.5 - ULP_DOWN)}</b><em>${t.esc.v0}</em></div></div>`;
+  $("escBody").innerHTML = `<p>${t.sp.esc[0]}</p>` + step + t.sp.esc.slice(1).map((x) => `<p>${x}</p>`).join("");
+  $("escClose").textContent = t.close;
+  $("esc").hidden = false;
+}
+
+async function enterSpace() {
+  if (location.hostname === "127.0.0.1") window.__sp = { sp, cam, groundAt, updateSpace };
+  state.phase = "space";
+  paint();
+  $("lead").textContent = T[lang].sp.loading;
+  await fetchOthers();
+  layout();
+  updateSpace();
+  if (!sp.raf) sp.raf = requestAnimationFrame(drawSpace);
+}
+
+// pointer: drag yourself across the floor; drag elsewhere to turn the room; tap a seal to look at it
+(function spaceInput() {
+  const cv = $("space");
+  const pick = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; };
+  cv.addEventListener("pointerdown", (e) => {
+    if (state.phase !== "space" || !sp.P) return;
+    const [sx, sy, w, h] = pick(e), { pr } = cam(w, h);
+    const gy = groundAt(sp.P.x, sp.P.z), me = pr(sp.P.x, gy + 0.3, sp.P.z), base = pr(sp.P.x, gy, sp.P.z);
+    const onMe = Math.hypot(sx - me[0], sy - me[1]) < 30 || Math.hypot(sx - base[0], sy - base[1]) < 30;
+    sp.drag = { kind: onMe ? "me" : "turn", x: sx, y: sy, yaw: sp.yaw, pitch: sp.pitch, moved: false };
+    cv.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  cv.addEventListener("pointermove", (e) => {
+    if (!sp.drag) return;
+    const [sx, sy, w, h] = pick(e), D = sp.drag;
+    if (Math.hypot(sx - D.x, sy - D.y) > 4) D.moved = true;
+    if (D.kind === "turn") { sp.yaw = D.yaw - (sx - D.x) * 0.008; sp.pitch = Math.max(0.2, Math.min(1.2, D.pitch + (sy - D.y) * 0.005)); return; }
+    const hit = cam(w, h).ray(sx, sy);
+    if (!hit) return;
+    sp.P.x = Math.max(-1.15, Math.min(1.15, hit.x)); sp.P.z = Math.max(-1.15, Math.min(1.15, hit.z));
+    const lt = sp.trail[sp.trail.length - 1];
+    if (Math.hypot(lt.x - sp.P.x, lt.z - sp.P.z) > 0.02) { sp.trail.push({ x: sp.P.x, z: sp.P.z }); if (sp.trail.length > 400) sp.trail.shift(); }
+    if (!sp.busy) sp.busy = requestAnimationFrame(() => { sp.busy = 0; updateSpace(); });
+  });
+  const end = (e) => {
+    const D = sp.drag; sp.drag = null;
+    if (!D || D.moved) return;
+    // a tap: select the nearest seal on screen
+    const [sx, sy, w, h] = pick(e), { pr } = cam(w, h);
+    let best = -1, bd = 24;
+    sp.others.forEach((o, i) => { const p = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z); const d = Math.hypot(p[0] - sx, p[1] - sy); if (d < bd) { bd = d; best = i; } });
+    sp.sel = best === sp.sel ? -1 : best;
+  };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", () => (sp.drag = null));
+})();
+
+async function unshare() {
+  const mine = loadMine();
+  for (const m of mine) { try { await fetch("/api/seals", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(m) }); } catch {} }
+  saveMine([]);
+  sp.mine = null;
+  $("lead").textContent = T[lang].sp.removed;
+}
+
+// ------------------------------------------------------------------ keep your seal: a still image, drawn on this device
+function saveSeal() {
+  const t = T[lang], W = 1080, H = 1350, M = 72;
+  const out = document.createElement("canvas"); out.width = W; out.height = H;
+  const g = out.getContext("2d");
+  g.fillStyle = "#121820"; g.fillRect(0, 0, W, H);
+  const seal = document.createElement("canvas"); seal.width = W; seal.height = 960;
+  drawPrintOn(seal.getContext("2d"), W, 960, state.print, 1, 1, state.sig);
+  g.drawImage(seal, 0, 150);
+  const disp = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif";
+  g.fillStyle = css("--ink"); g.textBaseline = "alphabetic"; g.textAlign = "left";
+  g.font = `800 64px ${disp}`; g.fillText("1 ULP", M, M + 52);
+  g.fillStyle = css("--red"); g.font = `400 20px ${MONO}`; g.textAlign = "right";
+  g.fillText(new Date().toISOString().slice(0, 10), W - M, M + 46);
+  g.textAlign = "left"; g.fillStyle = css("--mute"); g.font = `400 22px ${MONO}`;
+  g.fillText(`1 ULP = ${(2 ** -54).toFixed(36).replace(/0+$/, "")}`, M, H - M - 78);
+  g.fillText("makobouzu (Makoto Amano)", M, H - M - 44);
+  g.fillText("https://1ulp-jp.vercel.app", M, H - M - 10);
+  out.toBlob(async (blob) => {
+    if (!blob) return;
+    const name = `1ULP-${state.sig.code}.png`, file = new File([blob], name, { type: "image/png" });
+    try { if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "1 ULP" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    const u = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }, "image/png");
+}
+
+// ------------------------------------------------------------------ paint
+function paint() {
+  const t = T[lang], ph = state.phase;
+  document.documentElement.lang = lang;
+  $("sub").textContent = t.sub;
+  $("lang").textContent = t.lang;
+  $("howBtn").textContent = t.how;
+  $("stage").dataset.phase = ph;
+  $("play").hidden = ph !== "space";
+  $("save").hidden = ph !== "made" && ph !== "space";
+  $("save").textContent = t.save;
+  if (ph === "idle") {
+    $("lead").textContent = t.lead0; $("stat").textContent = ""; $("go").textContent = t.start;
+    drawPrint("print", { lines: [], cls: 0 }, 0, 0, { code: "" });
+    drawBranch(FUNCS.map(([name]) => ({ name, k: -1, ya: new Float32Array(N), yb: new Float32Array(N) })), 0);
+  } else if (ph === "run") {
+    $("lead").textContent = t.leadRun; $("stat").textContent = ""; $("go").textContent = t.start;
+    drawPrint("print", { lines: [], cls: 0 }, 0, 0, { code: "" });
+  } else if (ph === "made") {
+    const { seqs, print, sig } = state;
+    $("lead").textContent = seqs.some((q) => q.k >= 0) ? t.leadMade : t.leadExact;
+    $("go").textContent = t.sp.enter;
+    $("go").disabled = !sp.shared;
+    drawBranch(seqs, N - 1);
+    drawPrint("print", print, 1, 1, sig);
+  } else {
+    $("go").textContent = t.sp.unshare;
+    if (sp.P) updateSpace();
+  }
+  reticle();
+}
+
+$("go").addEventListener("click", () => {
+  const ph = state.phase;
+  if (ph === "idle") { if (sp.consent) start(); else openConsent(); }
+  else if (ph === "made") enterSpace();
+  else if (ph === "space") unshare();
+});
+// dials: drag up/right to turn up, down/left to turn down; arrow keys and the wheel work too
+DIALS.forEach((k) => {
+  const el = $(`dial-${k}`);
+  if (!el) return;
+  let drag = null;
+  const set = (v) => { const nv = Math.max(0, Math.min(100, Math.round(v))); if (nv !== dis[k]) { dis[k] = nv; schedule(); } };
+  el.addEventListener("pointerup", () => { dis.moves = (dis.moves || 0) + 1; });
+  el.addEventListener("keyup", () => { dis.moves = (dis.moves || 0) + 1; });
+  el.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, v: dis[k] }; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+  el.addEventListener("pointermove", (e) => { if (drag) set(drag.v + ((e.clientX - drag.x) - (e.clientY - drag.y)) * 0.45); });
+  const end = () => { drag = null; };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  el.addEventListener("keydown", (e) => {
+    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key];
+    if (d) { set(dis[k] + d); e.preventDefault(); }
+  });
+  el.addEventListener("wheel", (e) => { set(dis[k] - Math.sign(e.deltaY)); e.preventDefault(); }, { passive: false });
+});
+$("howBtn").addEventListener("click", openSheet);
+$("save").addEventListener("click", saveSeal);
+$("escClose").addEventListener("click", () => { $("esc").hidden = true; });
+$("esc").addEventListener("click", (e) => { if (e.target.id === "esc") $("esc").hidden = true; });
+$("howClose").addEventListener("click", () => { $("how").hidden = true; });
+$("how").addEventListener("click", (e) => { if (e.target.id === "how") $("how").hidden = true; });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { $("how").hidden = true; $("esc").hidden = true; } });
+$("lang").addEventListener("click", () => {
+  lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem("ulp.lang", lang); } catch {}
+  paint();
+  if (!$("how").hidden) openSheet();
+});
+// redraw after compute, so the frame follows the latest verdict
+const ro = new ResizeObserver(() => { if (state.phase !== "run") paint(); });
+ro.observe(document.body);
+const ro2 = new ResizeObserver(() => { if (state.phase !== "run") paint(); });
+ro2.observe($("print"));
+document.fonts?.ready.then(() => { if (state.phase !== "run") paint(); });
+paint();
+
+}

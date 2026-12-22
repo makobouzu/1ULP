@@ -173,3 +173,10 @@ footer{justify-content:flex-end}
 .escstep .er em{font-style:normal;font-size:13px;text-align:right;white-space:nowrap}
 .escstep .er.you b,.escstep .er.you em{color:var(--red)}
 .escstep .ed{font-size:11px;color:var(--mute);padding-left:4em}
+/* shared space */
+#space{display:none;touch-action:none;cursor:grab}
+.stage[data-phase=space] #space{display:block}
+.stage[data-phase=space] #print,.stage[data-phase=space] #reticle{display:none}
+.stage[data-phase=space] .chart{display:none}
+#conBody{display:grid;gap:10px}
+#conBody p{font-size:14px;line-height:1.7}
