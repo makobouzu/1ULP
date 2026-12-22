@@ -84,7 +84,7 @@ const T = {
     sp: {
       conTitle: "Notice",
       conBody: ["We save the numbers that shape your seal, and its ID.\nNo name, IP address, location or time of day."],
-      conYes: "Begin", conAgree: "I agree, and share my seal", map: "Map", back: "Back", ax: ["CPU slips early", "CPU exact", "GPU slips early", "GPU exact"],
+      conYes: "Begin", conAgree: "I agree, and share my seal", map: "Map", back: "Back", ax: ["CPU exactness", "GPU exactness", "Speed"],
       declined: "Only visitors who agree to share can take part.\nThe single-visitor version is at the top page.",
       see: "See everyone's seals", again: "Back to the escape", unshare: "Stop sharing", removed: "Your seal has been removed.",
       loading: "Gathering everyone's seals…",
@@ -164,7 +164,7 @@ const T = {
     sp: {
       conTitle: "注意事項",
       conBody: ["印の形を決める数値とIDを保存します。\n名前・IPアドレス・位置・日時は保存しません。"],
-      conYes: "はじめる", conAgree: "上記に同意して、印を共有する", map: "マップ", back: "戻る", ax: ["計算がずれやすい", "計算が正確", "機械がずれやすい", "機械が正確"],
+      conYes: "はじめる", conAgree: "上記に同意して、印を共有する", map: "マップ", back: "戻る", ax: ["計算の正確さ", "機械の正確さ", "速さ"],
       declined: "共有に同意した方だけが参加できます。\nひとりで遊べる版はトップページにあります。",
       see: "みんなの印を見る", again: "逃走に戻る", unshare: "共有をやめる", removed: "あなたの印を削除しました。",
       loading: "みんなの印を集めています…",
@@ -1078,11 +1078,23 @@ function drawSpace(now) {
   }
   g.fillStyle = "rgba(236,235,230,0.28)";
   for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const p = pr(i / 5, 0, j / 5); g.fillRect(p[0] - 0.8, p[1] - 0.8, 1.6, 1.6); }
-  // what the two directions of the floor mean
-  g.font = `400 9px ${MONO}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(236,235,230,0.5)";
-  const axw = (txt, p) => { const half = g.measureText(txt).width / 2 + 4; g.fillText(txt, Math.max(half, Math.min(w - half, p[0])), p[1]); };
-  [[-0.6, 1.34], [0.6, 1.34]].forEach(([x, z], i) => { const p = pr(x, 0, z); if (p[2] > 0) axw(t.sp.ax[i], p); });
-  [[1.34, -0.6], [1.34, 0.6]].forEach(([x, z], i) => { const p = pr(x, 0, z); if (p[2] > 0) axw(t.sp.ax[2 + i], p); });
+  // the axes along the near edges of the floor: CPU exactness, GPU exactness, and speed rising from their corner
+  const AXS = [[[-1.2, 0, 1.24], [1.36, 0, 1.24]], [[1.24, 0, -1.2], [1.24, 0, 1.36]], [[1.24, 0, 1.24], [1.24, 0.62, 1.24]]];
+  g.font = `500 10px ${MONO}`; g.textBaseline = "middle"; g.lineWidth = 1.1;
+  AXS.forEach(([S, E], i) => {
+    const a = pr(...S), b = pr(...E); if (a[2] <= 0 || b[2] <= 0) return;
+    g.strokeStyle = "rgba(236,235,230,0.75)"; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    g.beginPath(); g.moveTo(b[0] - ux * 7 - uy * 4, b[1] - uy * 7 + ux * 4); g.lineTo(b[0], b[1]); g.lineTo(b[0] - ux * 7 + uy * 4, b[1] - uy * 7 - ux * 4); g.stroke();
+    const txt = t.sp.ax[i], half = g.measureText(txt).width / 2 + 4;
+    // floor axes: the name beside the middle of the line, pushed away from the floor; speed: above its arrow
+    let lx, ly;
+    if (i === 2) { lx = b[0]; ly = b[1] - 12; }
+    else { const c = pr(0, 0, 0), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; let nx = -uy, ny = ux; if (nx * (mx - c[0]) + ny * (my - c[1]) < 0) { nx = -nx; ny = -ny; } lx = mx + nx * 14; ly = my + ny * 14; }
+    lx = Math.max(half, Math.min(w - half, lx)); ly = Math.max(8, Math.min(h - 8, ly));
+    g.fillStyle = "rgba(13,17,23,0.85)"; g.fillRect(lx - half + 1, ly - 8, 2 * half - 2, 16);
+    g.fillStyle = "rgba(236,235,230,0.9)"; g.textAlign = "center"; g.fillText(txt, lx, ly);
+  });
   if (sp.field && sp.others.length) {
     const { G, F } = sp.field;
     // contour lines over the whole floor, lifted to their height: a soft wide stroke under a thin bright one
