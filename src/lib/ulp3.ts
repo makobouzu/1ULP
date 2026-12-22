@@ -1007,7 +1007,8 @@ function card(g, top, zc, img, code, style, h, always = false) {
   if (img) g.drawImage(img, top[0] - s / 2, top[1] - s - 6, s, s);
   if (!always && s < 40) return; // far-off cards keep their ID until you come closer, or tap them
   g.fillStyle = style; g.textAlign = "center"; g.textBaseline = "bottom";
-  g.fillText(code, top[0], top[1] - s - 7);
+  const lines = String(code).split("\n");
+  lines.forEach((ln, i) => g.fillText(ln, top[0], top[1] - s - 7 - (lines.length - 1 - i) * 12));
 }
 
 function pin(g, pr, p, size, style) {
@@ -1060,25 +1061,27 @@ function drawSpace(now) {
       g.beginPath(); g.ellipse(b[0], b[1], 6 + 30 * k, (6 + 30 * k) * 0.4, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
     }
     g.globalAlpha = sel ? 1 : 0.85;
-    card(g, top, zc, sealImage(o.id, () => printOfV(o.v, o.h1, o.h2, o.code, 2.6), o.mine ? "--red" : "--target"), o.mine ? `${t.sp.earlier} · ${o.code}` : o.code, o.mine ? red : sel ? ink : mute, h, sel || o.mine);
+    card(g, top, zc, sealImage(o.id, () => printOfV(o.v, o.h1, o.h2, o.code, 2.6), o.mine ? "--red" : "--target"), o.mine ? `${t.sp.earlier}\n${o.code}` : o.code, o.mine ? red : sel ? ink : mute, h, sel || o.mine);
     g.globalAlpha = 1;
   });
   // you: where your own seal sits, and where your disguised seal went when you got away
   g.font = `400 10px ${MONO}`;
   if (!sp.meP) { sp.raf = requestAnimationFrame(drawSpace); return drawSel(g, w, mute); }
   const a = pin(g, pr, sp.meP, 4, red);
-  card(g, a, pr(sp.meP.x, sp.meP.y + groundAt(sp.meP.x, sp.meP.z), sp.meP.z)[2] * 0.8, sealImage("__me", () => ({ print: makePrint(state.sig, state.seqs, 2.6), sig: state.sig }), "--red"), `${t.sp.me} · ${state.sig.code}`, red, h, true);
+  card(g, a, pr(sp.meP.x, sp.meP.y + groundAt(sp.meP.x, sp.meP.z), sp.meP.z)[2] * 0.8, sealImage("__me", () => ({ print: makePrint(state.sig, state.seqs, 2.6), sig: state.sig }), "--red"), `${t.sp.me}\n${state.sig.code}`, red, h, true);
   if (sp.escP) {
     const esc = css("--escape"), b = pin(g, pr, sp.escP, 4, esc);
     g.setLineDash([3, 4]); g.strokeStyle = esc; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
-    card(g, b, pr(sp.escP.x, sp.escP.y + groundAt(sp.escP.x, sp.escP.z), sp.escP.z)[2] * 0.8, sealImage("__esc", () => ({ print: makePrint(dis.now.sig, dis.now.seqs, 2.6), sig: dis.now.sig }), "--escape"), `${t.sp.escaped} · ${dis.now.sig.code}`, esc, h, true);
+    card(g, b, pr(sp.escP.x, sp.escP.y + groundAt(sp.escP.x, sp.escP.z), sp.escP.z)[2] * 0.8, sealImage("__esc", () => ({ print: makePrint(dis.now.sig, dis.now.seqs, 2.6), sig: dis.now.sig }), "--escape"), `${t.sp.escaped}\n${dis.now.sig.code}`, esc, h, true);
   }
   drawSel(g, w, mute);
   sp.raf = requestAnimationFrame(drawSpace);
 }
 // a seal you tapped: shown large over the room, in full detail; tap again to go back
 function drawSel(g, w, mute) {
-  if (!(sp.sel >= 0 && sp.others[sp.sel])) return;
+  const open = sp.sel >= 0 && !!sp.others[sp.sel];
+  $("selClose").hidden = !open; $("zoom").hidden = open;
+  if (!open) return;
   const h = g.canvas.height / Math.min(2, devicePixelRatio || 1);
   const o = sp.others[sp.sel]; o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code);
   const k = Math.min(1, (performance.now() - (sp.selAt || 0)) / 220), e = 1 - (1 - k) ** 3;
@@ -1089,8 +1092,8 @@ function drawSel(g, w, mute) {
   if (!o.big) { const d = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas"), Z = 720; c.width = c.height = Z * d; const cg = c.getContext("2d"); cg.scale(d, d); drawPrintOn(cg, Z, Z, o.pp.print, 1, 1, o.pp.sig, o.mine ? "--red" : "--seal"); o.big = c; }
   g.drawImage(o.big, x0, y0, S, S);
   g.fillStyle = o.mine ? css("--red") : css("--ink"); g.font = `500 14px ${MONO}`; g.textAlign = "center"; g.textBaseline = "top";
-  g.fillText(o.mine ? `${T[lang].sp.me} · ${o.code}` : o.code, w / 2, y0 + S + 6);
-  g.fillStyle = mute; g.font = `400 11px ${MONO}`; g.fillText(T[lang].sp.tapClose, w / 2, y0 + S + 26);
+  if (o.mine) { g.fillText(T[lang].sp.me, w / 2, y0 + S + 6); g.fillText(o.code, w / 2, y0 + S + 26); }
+  else g.fillText(o.code, w / 2, y0 + S + 6);
   g.globalAlpha = 1;
 }
 
@@ -1143,7 +1146,7 @@ const zoomTo = (d) => { sp.dist = Math.max(1.2, Math.min(6, d)); };
     touches.delete(e.pointerId);
     if (sp.pinch) { if (touches.size < 2) sp.pinch = null; sp.drag = null; return; }
     const D = sp.drag; sp.drag = null; if (!D || D.moved) return;
-    if (sp.sel >= 0) { sp.sel = -1; return; } // a tap closes the large view
+    if (sp.sel >= 0) return; // the large view closes with its × button
     const [sx, sy, w, h] = pick(e), pr = cam(w, h);
     let best = -1, bd = 24;
     sp.others.forEach((o, i) => { const p = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z); const s = cardSize(p[2], h); const d = Math.min(Math.hypot(p[0] - sx, p[1] - sy), Math.hypot(p[0] - sx, p[1] - s / 2 - 6 - sy)); if (d < bd) { bd = d; best = i; } });
@@ -1151,10 +1154,12 @@ const zoomTo = (d) => { sp.dist = Math.max(1.2, Math.min(6, d)); };
   });
   cv.addEventListener("pointercancel", (e) => { touches.delete(e.pointerId); sp.drag = null; sp.pinch = null; });
   $("zin").addEventListener("click", () => zoomTo(sp.dist / 1.3));
+  $("selClose").addEventListener("click", () => { sp.sel = -1; $("selClose").hidden = true; $("zoom").hidden = false; });
   $("zout").addEventListener("click", () => zoomTo(sp.dist * 1.3));
 })();
 
 function leaveSpace() {
+  sp.sel = -1; $("selClose").hidden = true;
   state.phase = sp.from || "idle";
   paint();
   if (state.phase === "chase") compute();

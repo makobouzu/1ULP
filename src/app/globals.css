@@ -197,3 +197,7 @@ header h1{white-space:nowrap}
 /* the map takes the whole stage, on PC too */
 @media (min-width:820px){.stage[data-phase=space]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.stage[data-phase=space] .read{align-content:start}}
 :root{--escape:#5cb8e6}
+.zoom[hidden]{display:none!important}
+.selclose{position:absolute;top:8px;right:8px;width:44px;height:44px;border:1px solid var(--line);background:rgba(13,17,23,.8);font-size:24px;line-height:1;z-index:2}
+.selclose[hidden]{display:none}
+.app:has(.stage[data-phase=space]) footer{justify-content:center}
