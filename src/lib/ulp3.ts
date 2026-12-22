@@ -84,7 +84,7 @@ const T = {
     sp: {
       conTitle: "Notice",
       conBody: ["We save the numbers that shape your seal, and its ID.\nNo name, IP address, location or time of day."],
-      conYes: "Begin", conAgree: "I agree, and share my seal", map: "Map", back: "Back",
+      conYes: "Begin", conAgree: "I agree, and share my seal", map: "Map", back: "Back", ax: ["CPU slips early", "CPU exact", "GPU slips early", "GPU exact"],
       declined: "Only visitors who agree to share can take part.\nThe single-visitor version is at the top page.",
       see: "See everyone's seals", again: "Back to the escape", unshare: "Stop sharing", removed: "Your seal has been removed.",
       loading: "Gathering everyone's seals…",
@@ -164,7 +164,7 @@ const T = {
     sp: {
       conTitle: "注意事項",
       conBody: ["印の形を決める数値とIDを保存します。\n名前・IPアドレス・位置・日時は保存しません。"],
-      conYes: "はじめる", conAgree: "上記に同意して、印を共有する", map: "マップ", back: "戻る",
+      conYes: "はじめる", conAgree: "上記に同意して、印を共有する", map: "マップ", back: "戻る", ax: ["計算がずれやすい", "計算が正確", "機械がずれやすい", "機械が正確"],
       declined: "共有に同意した方だけが参加できます。\nひとりで遊べる版はトップページにあります。",
       see: "みんなの印を見る", again: "逃走に戻る", unshare: "共有をやめる", removed: "あなたの印を削除しました。",
       loading: "みんなの印を集めています…",
@@ -919,15 +919,16 @@ function vecOf(seqs, mem, clockBlur = 0) {
   v.push(s + (0.5 - s) * clockBlur);
   return v.map((x) => Math.round(x * 1e4) / 1e4);
 }
-const seqsOfV = (v) => v.slice(0, 20).map((x, i) => ({ name: String(i), k: x >= 0.9999 ? -1 : Math.round(x * N), dir: 1, gap: 0 }));
-const printOfV = (v, h1, h2, code, coarse = 1) => { const sig = { h1, h2, code }; return { sig, print: makePrint(sig, seqsOfV(v), coarse) }; };
+const dirsOf = (seqs) => seqs.slice(0, 20).map((q) => (q.dir > 0 ? "+" : q.dir < 0 ? "-" : "0")).join("").padEnd(20, "0");
+const seqsOfV = (v, d) => v.slice(0, 20).map((x, i) => ({ name: String(i), k: x >= 0.9999 ? -1 : Math.round(x * N), dir: d ? (d[i] === "-" ? -1 : d[i] === "+" ? 1 : 0) : 1, gap: 0 }));
+const printOfV = (o, coarse = 1) => { const sig = { h1: o.h1, h2: o.h2, code: o.code }; return { sig, print: makePrint(sig, seqsOfV(o.v, o.d), coarse) }; };
 
 const sp = { consent: false, shared: false, mine: null, me: null, esc: null, others: [], err: "", yaw: 0.6, pitch: 0.55, dist: 3.9, drag: null, sel: -1, raf: 0, last: 0, field: null };
 const loadMine = () => { try { return JSON.parse(localStorage.getItem("ulp.mine") || "[]"); } catch { return []; } };
 const saveMine = (a) => { try { localStorage.setItem("ulp.mine", JSON.stringify(a.slice(-20))); } catch {} };
 
 async function share() {
-  sp.me = { v: vecOf(state.seqs, state.mem), h1: state.sig.h1 >>> 0, h2: state.sig.h2 >>> 0, code: state.sig.code, cls: state.print.cls };
+  sp.me = { v: vecOf(state.seqs, state.mem), d: dirsOf(state.seqs), h1: state.sig.h1 >>> 0, h2: state.sig.h2 >>> 0, code: state.sig.code, cls: state.print.cls };
   try {
     const r = await fetch("/api/seals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sp.me) });
     if (!r.ok) throw new Error(String(r.status));
@@ -953,52 +954,39 @@ async function fetchOthers() {
   } catch (e) { sp.err = sp.err || String(e.message || e); sp.others = []; }
 }
 
-// principal components of everyone's vectors (your own seal included), scaled into the room
+// axes with a meaning, ranked among everyone on the map:
+//   left → right: how exact the browser's calculations (CPU) stay, from the one that slips earliest to the most exact
+//   front → back: the same for the graphics chip (GPU)
+//   height of the card: how fast the device computes
+const exactCPU = (v) => v.slice(0, 12).reduce((s, x) => s + x, 0) / 12;
+const exactGPU = (v) => v.slice(12, 20).reduce((s, x) => s + x, 0) / 8;
+// share of the map below this score (ties count half): equal seals share one place
+const rankIn = (list, x) => { let lo = 0, eq = 0; for (const y of list) { if (Math.abs(y - x) < 1e-9) eq++; else if (y < x) lo++; } return (lo + 0.5 * eq) / Math.max(1, list.length) || 0.5; };
+let placeV = (v) => ({ x: 0, z: 0, y: 0.16 + 0.34 * v[20] });
 function layout() {
-  const all = [...sp.others.map((o) => o.v), ...(sp.me ? [sp.me.v] : [])];
-  if (!all.length) { sp.field = null; sp.meP = null; sp.escP = null; return; }
-  const n = all.length, mean = new Array(DIMV).fill(0);
-  all.forEach((v) => v.forEach((x, i) => (mean[i] += x / n)));
-  const X = all.map((v) => v.map((x, i) => x - mean[i]));
-  const C = Array.from({ length: DIMV }, (_, i) => Array.from({ length: DIMV }, (_, j) => X.reduce((a, r) => a + r[i] * r[j], 0) / Math.max(1, n - 1)));
-  const comps = [], rand = rng(12345);
-  for (let c = 0; c < 3; c++) {
-    let b = Array.from({ length: DIMV }, () => rand() - 0.5);
-    for (let it = 0; it < 60; it++) {
-      let nb = C.map((row) => row.reduce((a, x, j) => a + x * b[j], 0));
-      comps.forEach((q) => { const d = nb.reduce((a, x, j) => a + x * q[j], 0); nb = nb.map((x, j) => x - d * q[j]); });
-      const L = Math.hypot(...nb) || 1; b = nb.map((x) => x / L);
-    }
-    comps.push(b);
-  }
-  const proj = (v) => comps.map((q) => v.reduce((a, x, i) => a + (x - mean[i]) * q[i], 0));
-  const P = all.map(proj), sc = [0, 1, 2].map((c) => Math.max(1e-6, ...P.map((p) => Math.abs(p[c]))));
-  const place = (v) => { const p = proj(v); const cl = (x) => Math.max(-1.15, Math.min(1.15, x)); return { x: cl((p[0] / sc[0]) * 0.95), z: cl((p[1] / sc[1]) * 0.95), y: 0.12 + 0.22 * Math.max(-1, Math.min(1, p[2] / sc[2])) + 0.22 }; };
-  // identical seals would sit on one spot: spread each a little, by its ID, so every card can be seen
-  const jit = (id, k) => (((fnv(`${id}:${k}`, 2166136261) >>> 0) % 1000) / 1000 - 0.5) * 0.3;
-  sp.others.forEach((o) => { const q = place(o.v); q.x = Math.max(-1.15, Math.min(1.15, q.x + jit(o.id, 0))); q.z = Math.max(-1.15, Math.min(1.15, q.z + jit(o.id, 1))); o.t = q; if (!o.p) o.p = { ...q, y: 0 }; });
+  if (!sp.others.length && !sp.me) { sp.field = null; sp.meP = null; sp.escP = null; return; }
+  // seals with exactly the same numbers stand on one spot: the first carries the count, the others hide behind it
+  const groups = new Map();
+  sp.others.forEach((o) => { const k = o.v.join(","); const g = groups.get(k); if (g) { g.count++; o.dup = true; } else { groups.set(k, o); o.count = 1; o.dup = false; } });
+  const pop = [...sp.others.map((o) => o.v), ...(sp.me ? [sp.me.v] : [])], C = pop.map(exactCPU), Gs = pop.map(exactGPU);
+  placeV = (v) => ({ x: -1.1 + 2.2 * rankIn(C, exactCPU(v)), z: -1.1 + 2.2 * rankIn(Gs, exactGPU(v)), y: 0.16 + 0.34 * v[20] });
+  sp.others.forEach((o) => { const q = placeV(o.v); o.t = q; if (!o.p) o.p = { ...q, y: 0 }; });
   const glide = (cur, q) => (cur ? Object.assign(cur, { t: q }) : { ...q, t: q });
-  sp.meP = sp.me ? glide(sp.meP, place(sp.me.v)) : null;
-  sp.escP = sp.esc ? glide(sp.escP, place(sp.esc)) : null;
+  sp.meP = sp.me ? glide(sp.meP, placeV(sp.me.v)) : null;
+  sp.escP = sp.esc ? glide(sp.escP, placeV(sp.esc)) : null;
   terrain();
 }
 // where seals crowd together, the ground rises; recomputed as they move, so it follows the map live
 function terrain() {
-  const pts = [...sp.others.map((o) => o.p), ...(sp.meP ? [sp.meP] : [])].filter(Boolean);
+  const pts = [...sp.others.filter((o) => o.p).map((o) => o.p), ...(sp.meP ? [sp.meP] : [])];
   if (!pts.length) { sp.field = null; return; }
-  const G = 36, F = [];
-  for (let gz = 0; gz < G; gz++) { const row = []; for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); let d = 0; for (const q of pts) { const dx = x - q.x, dz = z - q.z; d += Math.exp(-(dx * dx + dz * dz) / 0.05); } row.push(d); } F.push(row); }
-  // height grows with how many seals share a spot: a lone seal is a low swell, a crowd a mountain
-  const peak = Math.max(1, ...F.flat()), norm = Math.max(3, peak);
-  // a rolling floor everywhere (fixed, so it never jumps), the seals' crowd raised on top of it
-  const H = F.map((r, gz) => r.map((d, gx) => { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); return swell(x, z) + 0.22 * Math.sqrt(d / norm); }));
+  const G = 48, F = [];
+  for (let gz = 0; gz < G; gz++) { const row = []; for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); let near = 0, far = 0; for (const q of pts) { const r = (x - q.x) ** 2 + (z - q.z) ** 2; near += Math.exp(-r / 0.04); far += Math.exp(-r / 0.7); } row.push([near, far]); } F.push(row); }
+  const pn = Math.max(1, ...F.flat().map((c) => c[0])), pf = Math.max(1e-6, ...F.flat().map((c) => c[1]));
+  // height: the share of everyone who rounds like this spot; more seals alike, higher ground
+  const H = F.map((r) => r.map(([near, far]) => 0.09 * (far / pf) + 0.2 * Math.sqrt(near / Math.max(3, pn))));
   sp.field = { G, F: H, iso: contours(G, H) };
 }
-const swell = (x, z) => {
-  const v = 0.5 + 0.22 * Math.sin(x * 2.1 + 0.7) * Math.cos(z * 1.7 - 0.4) + 0.14 * Math.sin(x * 3.9 - z * 3.1 + 1.3) + 0.08 * Math.cos(x * 6.7 + z * 5.3 - 2.1) + 0.05 * Math.sin(x * 11.3 - z * 9.1 + 0.5);
-  return 0.09 * v;
-};
-
 // contour lines of the crowd: marching squares over the height field, each level a ring at its own height
 const STEP = 0.0115;
 function contours(G, H) {
@@ -1090,6 +1078,11 @@ function drawSpace(now) {
   }
   g.fillStyle = "rgba(236,235,230,0.28)";
   for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const p = pr(i / 5, 0, j / 5); g.fillRect(p[0] - 0.8, p[1] - 0.8, 1.6, 1.6); }
+  // what the two directions of the floor mean
+  g.font = `400 9px ${MONO}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(236,235,230,0.5)";
+  const axw = (txt, p) => { const half = g.measureText(txt).width / 2 + 4; g.fillText(txt, Math.max(half, Math.min(w - half, p[0])), p[1]); };
+  [[-0.6, 1.34], [0.6, 1.34]].forEach(([x, z], i) => { const p = pr(x, 0, z); if (p[2] > 0) axw(t.sp.ax[i], p); });
+  [[1.34, -0.6], [1.34, 0.6]].forEach(([x, z], i) => { const p = pr(x, 0, z); if (p[2] > 0) axw(t.sp.ax[2 + i], p); });
   if (sp.field && sp.others.length) {
     const { G, F } = sp.field;
     // contour lines over the whole floor, lifted to their height: a soft wide stroke under a thin bright one
@@ -1103,7 +1096,7 @@ function drawSpace(now) {
     }
   }
   g.font = `400 9px ${MONO}`; g.textBaseline = "middle"; g.textAlign = "left";
-  sp.others.map((o, i) => [pr(o.p.x, o.p.y, o.p.z)[2], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => {
+  sp.others.map((o, i) => [pr(o.p.x, o.p.y, o.p.z)[2], i]).filter(([, i]) => !sp.others[i].dup).sort((a, b) => b[0] - a[0]).forEach(([, i]) => {
     const o = sp.others[i], sel = i === sp.sel, top = pin(g, pr, o.p, sel ? 3.2 : 2.2, o.mine ? red : sel ? ink : "rgba(236,235,230,0.7)");
     const zc = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z)[2];
     const age = o.born ? now - o.born : 1e9;
@@ -1113,7 +1106,7 @@ function drawSpace(now) {
       g.beginPath(); g.ellipse(b[0], b[1], 6 + 30 * k, (6 + 30 * k) * 0.4, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
     }
     g.globalAlpha = sel ? 1 : 0.85;
-    card(g, top, zc, sealImage(o.id, () => printOfV(o.v, o.h1, o.h2, o.code, 2.6), o.mine ? "--red" : "--target"), o.mine ? `${t.sp.earlier}\n${o.code}` : o.code, o.mine ? red : sel ? ink : mute, h, sel || o.mine);
+    card(g, top, zc, sealImage(o.id, () => printOfV(o, 2.6), o.mine ? "--red" : "--target"), (o.mine ? `${t.sp.earlier}\n${o.code}` : o.code) + (o.count > 1 ? ` ×${o.count}` : ""), o.mine ? red : sel ? ink : mute, h, sel || o.mine);
     g.globalAlpha = 1;
   });
   // you: where your own seal sits, and where your disguised seal went when you got away
@@ -1137,7 +1130,7 @@ function drawSel(g, w, mute) {
   app.classList.toggle("sideopen", open && wide); // PC: the seal sits beside the map
   if (!open) { $("selCv").dataset.id = ""; return; }
   const h = g.canvas.height / Math.min(2, devicePixelRatio || 1);
-  const o = sp.others[sp.sel]; o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code);
+  const o = sp.others[sp.sel]; o.pp = o.pp || printOfV(o);
   if (!o.big) { const d = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas"), Z = 720; c.width = c.height = Z * d; const cg = c.getContext("2d"); cg.scale(d, d); drawPrintOn(cg, Z, Z, o.pp.print, 1, 1, o.pp.sig, o.mine ? "--red" : "--seal"); o.big = c; }
   if (wide) {
     const cv = $("selCv");
@@ -1213,7 +1206,7 @@ const zoomTo = (d) => { sp.dist = Math.max(1.2, Math.min(6, d)); };
     if (sp.sel >= 0 && !WIDE_MAP.matches) { sp.sel = -1; return; } // phone: a tap anywhere closes the large view
     const [sx, sy, w, h] = pick(e), pr = cam(w, h);
     let best = -1, bd = 24;
-    sp.others.forEach((o, i) => { const p = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z); const s = cardSize(p[2], h); const d = Math.min(Math.hypot(p[0] - sx, p[1] - sy), Math.hypot(p[0] - sx, p[1] - s / 2 - 6 - sy)); if (d < bd) { bd = d; best = i; } });
+    sp.others.forEach((o, i) => { if (o.dup) return; const p = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z); const s = cardSize(p[2], h); const d = Math.min(Math.hypot(p[0] - sx, p[1] - sy), Math.hypot(p[0] - sx, p[1] - s / 2 - 6 - sy)); if (d < bd) { bd = d; best = i; } });
     sp.sel = best; if (best >= 0) sp.selAt = performance.now(); // PC: another seal swaps the side view, empty space closes it
   });
   cv.addEventListener("pointercancel", (e) => { touches.delete(e.pointerId); sp.drag = null; sp.pinch = null; });
