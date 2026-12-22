@@ -10,7 +10,7 @@ const T = {
   en: {
     sub: "prototype v2", lang: "日本語", how: "About",
     lead0: "Every device is given the same number and the same calculations.",
-    leadRun: "Every device is handed the same circle and the same calculations.\nWhere a calculation slips (●), the circle starts to warp.",
+    leadRun: "The same calculations, repeated hundreds of times.\nWhere one slips from the exact answer (●), the seal takes shape.",
     start: "Begin", again: "Again", save: "Save your seal", next: "Try to escape", back: "Your seal", reset: "Reset",
     note: "Computed on this device. Nothing is sent.",
     stat: (b, n) => b ? `${b} of ${n} calculations came out slightly different` : `All ${n} calculations matched the exact answer`,
@@ -22,7 +22,7 @@ const T = {
       you: "The tracker decides 1 or 0: you, or not you.\nFall below 0.5 by even 1 ULP, and you are not you.",
       lost: "The verdict is 0.\nYou are no longer you.",
     },
-    status: { you: "you", lost: "not you" },
+    status: { you: "you (1)", lost: "not you (0)" },
     tags: { maths: "calculation habit", hw: "machine habit", speed: "speed", odd: "suspicious" },
     ev: {
       hw: "Same GPU and sound habits as before.",
@@ -57,6 +57,9 @@ const T = {
     verdict: { bare: "shows", ok: "just right", odd: "too much" },
     dials: [["Maths", "hide rounding"], ["Noise", "blur answers"], ["Clock", "hide speed"], ["Machine", "hide hardware"]],
     trackHow: "It works this number out from your rounding, speed and hardware.",
+    verdictLabel: "Tracker's verdict",
+    scoreLabel: "How much like you",
+    read: { sure: "\u201cThat is definitely you.\u201d", likely: "\u201cAlmost certainly you.\u201d", doubt: "\u201cStill, I suspect it is you.\u201d", edge: "\u201cI'm not sure any more\u2026\u201d One more step and it loses you.", no: "\u201cThis is not you.\u201d" },
     tracker: "Tracker", locked: "locked on you", lost: "lost you",
     about: "1 ULP",
     aboutBody: [
@@ -71,7 +74,7 @@ const T = {
   ja: {
     sub: "試作 v2", lang: "English", how: "作品について",
     lead0: "すべての端末に、同じ数と同じ計算をさせます。",
-    leadRun: "全員の端末に、同じ円と同じ計算を渡しています。\n計算がずれた所(●)から、円がゆがんでいきます。",
+    leadRun: "同じ計算を、何百回もくり返しています。\n正確な答えからずれた所(●)が、印になります。",
     start: "はじめる", again: "もう一度", save: "印を保存", next: "逃げてみる", back: "自分の印", reset: "リセット",
     note: "この端末の中で計算しています。何も送信しません。",
     stat: (b, n) => b ? `${n}個の計算のうち${b}個で、答えがずれた` : `${n}個の計算すべてで、正確な答えと同じだった`,
@@ -118,6 +121,9 @@ const T = {
     verdict: { bare: "ばれる", ok: "ちょうど", odd: "やりすぎ" },
     dials: [["計算", "計算のくせを消す"], ["ノイズ", "答えをぼかす"], ["時計", "速さを隠す"], ["機械", "機械のくせを隠す"]],
     trackHow: "計算・速さ・機械のくせから、この数値を出しています。",
+    verdictLabel: "追跡者の判定",
+    scoreLabel: "あなたらしさ",
+    read: { sure: "「間違いなく、あなたです。」", likely: "「ほぼ、あなただと思います。」", doubt: "「まだ、あなただと疑っています。」", edge: "「……分からなくなってきました。」あと一歩で見失います。", no: "「これは、あなたではありません。」" },
     tracker: "追跡者", locked: "あなたを捕捉中", lost: "見失った",
     about: "1 ULP",
     aboutBody: [
@@ -558,41 +564,6 @@ function drawBranch(seqs, upto) {
   });
 }
 
-// everyone starts from the same circle; where this device's answers slip from the exact ones (●), the circle warps
-function drawWarp(seqs, upto) {
-  const { g, w, h } = fit($("branch"));
-  if (!w || !h) return;
-  g.clearRect(0, 0, w, h);
-  const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 10, M = 360, TAU = Math.PI * 2;
-  const devs = seqs.map((q, i) => {
-    if (q.k < 0 || q.k > upto) return 0;
-    let m = 0; const from = Math.max(q.k, upto - 40);
-    for (let n = from; n <= upto; n++) m += Math.abs(q.ya[n] - q.yb[n]);
-    const grow = Math.min(1, (upto - q.k + 1) / 90);
-    return (q.dir >= 0 ? 1 : -1) * grow * (0.1 + 0.16 * Math.min(1, m / (upto - from + 1) * 2));
-  });
-  const rAt = (th) => {
-    let r = 1;
-    devs.forEach((d, i) => {
-      if (!d) return;
-      let da = Math.abs(th - (i / 12) * TAU - TAU / 24); da = Math.min(da, TAU - da);
-      r += d * Math.exp(-(da * da) / 0.05) * (1 + 0.35 * Math.sin(th * 23 + i * 1.7));
-    });
-    return R * r;
-  };
-  g.lineWidth = 1; g.strokeStyle = css("--ideal");
-  g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke();
-  g.strokeStyle = css("--ink"); g.lineWidth = 1.4; g.beginPath();
-  for (let j = 0; j <= M; j++) { const th = (j / M) * TAU - Math.PI / 2, r = rAt(th + Math.PI / 2); const x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r; j ? g.lineTo(x, y) : g.moveTo(x, y); }
-  g.stroke();
-  g.fillStyle = css("--ink");
-  devs.forEach((d, i) => {
-    if (!d) return;
-    const th = (i / 12) * TAU + TAU / 24 - Math.PI / 2, r = R;
-    g.beginPath(); g.arc(cx + Math.cos(th) * r, cy + Math.sin(th) * r, 2.6, 0, TAU); g.fill();
-  });
-}
-
 function showBits(s) {
   if (!s || s.k < 0) { $("bits").innerHTML = ""; return; }
   const row = (label, a, b) => {
@@ -632,7 +603,7 @@ function frame(now) {
   const f = Math.min(1, t / DUR);
   state.f = f;
   const upto = Math.floor(f * (N - 1));
-  drawWarp(seqs, upto);
+  drawBranch(seqs, upto);
   // the print grows as the sequences branch: ridges appear in proportion to time, faster after each branch
   const branchedNow = seqs.filter((s) => s.k >= 0 && s.k <= upto).length;
   const total = Math.max(1, seqs.filter((s) => s.k >= 0).length);
@@ -722,13 +693,16 @@ function paintPlay() {
   const t = T[lang], now = dis.now;
   if (!now) return;
   drawPrint("print", now.print, 1, 1, now.sig);
-  drawWarp(now.seqs, N - 1);
-  $("tLab").textContent = t.tracker;
+  drawBranch(now.seqs, N - 1);
+  const x = now.exposed;
+  $("tLab").textContent = t.verdictLabel;
   $("tState").textContent = t.status[now.status];
   $("tVal").textContent = now.status === "you" ? "1" : "0";
-  $("tScore").textContent = fmt(now.exposed);
-  $("tBar").style.width = `${Math.max(0, Math.min(100, now.exposed * 100))}%`;
-  $("tHow").textContent = t.trackHow;
+  $("tScoreLab").textContent = t.scoreLabel;
+  $("tScoreVal").textContent = fmt(x);
+  $("tBar").style.width = `${Math.max(0, Math.min(100, x * 100))}%`;
+  // how the tracker reads you right now
+  $("tHow").textContent = x <= 0.5 ? t.read.no : x <= 0.5 + NEAR * ULP_UP ? t.read.edge : x < 0.7 ? t.read.doubt : x < 0.9 ? t.read.likely : t.read.sure;
   $("track").dataset.status = now.status;
   $("lead").textContent = t.lead[now.status];
   DIALS.forEach((k, i) => {
@@ -828,7 +802,7 @@ function paint() {
   if (ph === "idle") {
     $("lead").textContent = t.lead0; $("stat").textContent = ""; $("go").textContent = t.start;
     drawPrint("print", { lines: [], cls: 0 }, 0, 0, { code: "" });
-    drawWarp(FUNCS.map(([name]) => ({ name, k: -1, ya: new Float32Array(N), yb: new Float32Array(N) })), 0);
+    drawBranch(FUNCS.map(([name]) => ({ name, k: -1, ya: new Float32Array(N), yb: new Float32Array(N) })), 0);
   } else if (ph === "run") {
     $("lead").textContent = t.leadRun; $("stat").textContent = ""; $("go").textContent = t.start;
     drawPrint("print", { lines: [], cls: 0 }, 0, 0, { code: "" });
@@ -836,7 +810,7 @@ function paint() {
     const { seqs, print, sig } = state;
     $("lead").textContent = t.leadMade;
     $("go").textContent = t.chase;
-    drawWarp(seqs, N - 1);
+    drawBranch(seqs, N - 1);
     drawPrint("print", print, 1, 1, sig);
   } else {
     $("go").textContent = t.reset;
