@@ -923,7 +923,8 @@ async function fetchOthers() {
     const mineIds = new Set(loadMine().map((m) => m.id));
     const old = new Map(sp.others.map((o) => [o.id, o]));
     const first = !sp.others.length && !sp.loaded;
-    sp.others = ((await r.json()).seals || []).filter((s) => !mineIds.has(s.id) && Array.isArray(s.v) && s.v.length === DIMV).map((s) => old.get(s.id) || Object.assign(s, { born: first ? 0 : performance.now() }));
+    const myKey = state.sig ? `${state.sig.h1 >>> 0}:${state.sig.h2 >>> 0}` : "";
+    sp.others = ((await r.json()).seals || []).filter((s) => !mineIds.has(s.id) && `${s.h1}:${s.h2}` !== myKey && Array.isArray(s.v) && s.v.length === DIMV).map((s) => old.get(s.id) || Object.assign(s, { born: first ? 0 : performance.now() }));
     sp.loaded = true;
     return sp.others.length !== old.size || sp.others.some((o) => !old.has(o.id));
   } catch (e) { sp.err = sp.err || String(e.message || e); sp.others = []; }

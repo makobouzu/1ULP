@@ -38,7 +38,9 @@ export async function GET() {
   if (!dbEnabled()) return json({ error: "unavailable" }, 503);
   try {
     const rows = await listDesc(COL, "at", MAX_LIST);
-    const seals = rows.map(clean).filter(Boolean);
+    // one seal per device, also for seals shared before that rule: keep the newest of each device
+    const seen = new Set<string>();
+    const seals = rows.map(clean).filter((x): x is Seal => !!x).filter((x) => { const k = `${x.h1}:${x.h2}`; if (seen.has(k)) return false; seen.add(k); return true; });
     return json({ seals }, 200, { "Cache-Control": "public, s-maxage=3, stale-while-revalidate=10" });
   } catch (e) {
     console.error("seals list", e);
