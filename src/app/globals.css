@@ -202,3 +202,4 @@ header h1{white-space:nowrap}
 .selclose[hidden]{display:none}
 .app:has(.stage[data-phase=space]) footer{justify-content:center}
 .app.selopen #lead,.app.selopen footer{visibility:hidden}
+header h1 .one{margin-left:-.05em;margin-right:.2em}

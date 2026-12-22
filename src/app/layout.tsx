@@ -7,7 +7,7 @@ const display = Archivo({ subsets: ["latin"], weight: ["800"], variable: "--font
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
 
 const description =
-  "Your device's rounding error, drawn as a seal. A web work by makobouzu (Makoto Amano): the tiny way your device is wrong tells it apart. Turn four dials and try to escape the tracker.";
+  "Your device's rounding error, drawn as a seal. A web work by makobouzu (Makoto Amano): the tiny way your device is wrong tells it apart. Turn four dials and try to escape identification.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://1ulp-jp.vercel.app"),
