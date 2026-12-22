@@ -8,7 +8,7 @@ export function boot() {
 // ------------------------------------------------------------------ words
 const T = {
   en: {
-    sub: "shared · prototype", lang: "日本語", how: "About",
+    sub: "prototype", lang: "日本語", how: "About",
     lead0: "Every device is given the same number and the same calculations.",
     leadRun: "The same calculations, repeated hundreds of times.\nWhere one slips from the exact answer (●), the seal takes shape.",
     start: "Begin", again: "Again", save: "Save your seal", next: "Try to escape", back: "Your seal", reset: "Reset",
@@ -62,13 +62,16 @@ const T = {
     scoreLabel: "How much like you",
     read: { sure: "\u201cThat is definitely you.\u201d", likely: "\u201cAlmost certainly you.\u201d", doubt: "\u201cStill, I suspect it is you.\u201d", edge: "\u201cI'm not sure any more\u2026\u201d One more step and it loses you.", no: "\u201cThis is not you.\u201d" },
     sp: {
-      conTitle: "Sharing your seal",
-      conBody: ["What is saved is only the numbers that shape your seal\n(where each calculation first left the exact answer)\nand the seal's ID.\nNo name, IP address, location or time of day."],
-      conYes: "Agree and begin", conNo: "Not now",
+      conTitle: "Notice",
+      conBody: ["If you share your seal, it is placed on the map with everyone else's.\nWhat is saved is only the numbers that shape your seal and its ID.\nNo name, IP address, location or time of day."],
+      conYes: "Share and begin", conNo: "Begin without sharing", map: "Map", back: "Back",
       declined: "Only visitors who agree to share can take part.\nThe single-visitor version is at the top page.",
       see: "See everyone's seals", again: "Back to the chase", unshare: "Stop sharing", removed: "Your seal has been removed.",
       loading: "Gathering everyone's seals…",
       lead: "Seals that round alike sit close together.\nRed is your seal; white is where you escaped to.",
+      leadOthers: "Everyone's shared seals.\nSeals that round alike sit close together.",
+      leadMine: "Seals that round alike sit close together.\nRed is your seal.",
+      leadPrivate: "Your seal is not shared;\nit is shown only on this screen.",
       alone: "No one else has shared a seal yet.\nRed is your seal; white is where you escaped to.",
       offline: "The shared seals are not available right now.",
       me: "YOU", escaped: "ESCAPED",
@@ -85,7 +88,7 @@ const T = {
     credit: "makobouzu (Makoto Amano)",
   },
   ja: {
-    sub: "共有版 · 試作", lang: "English", how: "作品について",
+    sub: "試作", lang: "English", how: "作品について",
     lead0: "すべての端末に、同じ数と同じ計算をさせます。",
     leadRun: "同じ計算を、何百回もくり返しています。\n正確な答えからずれた所(●)が、印になります。",
     start: "はじめる", again: "もう一度", save: "印を保存", next: "逃げてみる", back: "自分の印", reset: "リセット",
@@ -139,13 +142,16 @@ const T = {
     scoreLabel: "あなたらしさ",
     read: { sure: "「間違いなく、あなたです。」", likely: "「ほぼ、あなただと思います。」", doubt: "「まだ、あなただと疑っています。」", edge: "「……分からなくなってきました。」あと一歩で見失います。", no: "「これは、あなたではありません。」" },
     sp: {
-      conTitle: "印の共有について",
-      conBody: ["保存するのは、印の形を決める数値\n(どの計算がどこで正確な答えからずれたか)と、\n印のIDだけです。\n名前・IPアドレス・位置・日時は保存しません。"],
-      conYes: "同意してはじめる", conNo: "やめる",
+      conTitle: "注意事項",
+      conBody: ["印を共有すると、\nみんなの印と一緒にマップに並びます。", "保存するのは、印の形を決める数値と、\n印のIDだけです。\n名前・IPアドレス・位置・日時は保存しません。"],
+      conYes: "共有してはじめる", conNo: "共有せずにはじめる", map: "マップ", back: "戻る",
       declined: "共有に同意した方だけが参加できます。\nひとりで遊べる版はトップページにあります。",
       see: "みんなの印を見る", again: "追跡に戻る", unshare: "共有をやめる", removed: "あなたの印を削除しました。",
       loading: "みんなの印を集めています…",
       lead: "丸め方の似た印ほど、近くに並びます。\n赤があなたの印、白が逃げた先です。",
+      leadOthers: "共有された、みんなの印です。\n丸め方の似た印ほど、近くに並びます。",
+      leadMine: "丸め方の似た印ほど、近くに並びます。\n赤があなたの印です。",
+      leadPrivate: "あなたの印は共有していないので、\nこの画面にだけ表示しています。",
       alone: "まだ、ほかに共有された印はありません。\n赤があなたの印、白が逃げた先です。",
       offline: "共有された印に、いまはつながりません。",
       me: "YOU", escaped: "ESCAPED",
@@ -721,7 +727,7 @@ function frame(now) {
   const grow = Math.min(1, 0.15 * f + 0.85 * (branchedNow / total) * f + (f >= 1 ? 1 : 0));
   drawPrint("print", print, grow, t > DUR ? (t - DUR) / RING : 0, sig);
   if (t < DUR + RING) state.raf = requestAnimationFrame(frame);
-  else { state.phase = "made"; paint(); if (sp.consent && !sp.me) share(); }
+  else { state.phase = "made"; paint(); if (sp.consent && !sp.mine) share(); }
 }
 
 async function start() {
@@ -918,7 +924,8 @@ async function fetchOthers() {
 
 // principal components of everyone's vectors (your own seal included), scaled into the room
 function layout() {
-  const all = [...sp.others.map((o) => o.v), sp.me.v];
+  const all = [...sp.others.map((o) => o.v), ...(sp.me ? [sp.me.v] : [])];
+  if (!all.length) { sp.field = null; sp.meP = null; sp.escP = null; return; }
   const n = all.length, mean = new Array(DIMV).fill(0);
   all.forEach((v) => v.forEach((x, i) => (mean[i] += x / n)));
   const X = all.map((v) => v.map((x, i) => x - mean[i]));
@@ -939,7 +946,7 @@ function layout() {
   // identical seals would sit on one spot: spread each a little, by its ID, so every card can be seen
   const jit = (id, k) => (((fnv(`${id}:${k}`, 2166136261) >>> 0) % 1000) / 1000 - 0.5) * 0.3;
   sp.others.forEach((o) => { const q = place(o.v); q.x = Math.max(-1.15, Math.min(1.15, q.x + jit(o.id, 0))); q.z = Math.max(-1.15, Math.min(1.15, q.z + jit(o.id, 1))); o.p = q; });
-  sp.meP = place(sp.me.v);
+  sp.meP = sp.me ? place(sp.me.v) : null;
   sp.escP = sp.esc ? place(sp.esc) : null;
   // where many seals sit close together, the ground rises
   const G = 36, F = [];
@@ -1029,6 +1036,7 @@ function drawSpace(now) {
   });
   // you: where your own seal sits, and where your disguised seal went when you got away
   g.font = `400 10px ${MONO}`;
+  if (!sp.meP) { sp.raf = requestAnimationFrame(drawSpace); return drawSel(g, w, mute); }
   const a = pin(g, pr, sp.meP, 4, red);
   card(g, a, pr(sp.meP.x, sp.meP.y + groundAt(sp.meP.x, sp.meP.z), sp.meP.z)[2] * 0.8, sealImage("__me", () => ({ print: state.print, sig: state.sig }), "--red"), `${t.sp.me} · ${state.sig.code}`, red, h, true);
   if (sp.escP) {
@@ -1036,18 +1044,25 @@ function drawSpace(now) {
     g.setLineDash([3, 4]); g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
     card(g, b, pr(sp.escP.x, sp.escP.y + groundAt(sp.escP.x, sp.escP.z), sp.escP.z)[2] * 0.8, sealImage("__esc", () => ({ print: dis.now.print, sig: dis.now.sig }), "--seal"), `${t.sp.escaped} · ${dis.now.sig.code}`, ink, h, true);
   }
+  drawSel(g, w, mute);
+  sp.raf = requestAnimationFrame(drawSpace);
+}
+function drawSel(g, w, mute) {
   if (sp.sel >= 0 && sp.others[sp.sel]) {
     const o = sp.others[sp.sel]; o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code);
     const S = Math.min(120, w * 0.3), x0 = w - S - 4, y0 = 4;
     g.save(); g.translate(x0, y0); drawPrintOn(g, S, S, o.pp.print, 1, 1, o.pp.sig, "--target"); g.restore();
     g.fillStyle = mute; g.font = `400 10px ${MONO}`; g.textAlign = "center"; g.textBaseline = "top"; g.fillText(o.code, x0 + S / 2, y0 + S + 2);
   }
-  sp.raf = requestAnimationFrame(drawSpace);
 }
 
 async function enterSpace() {
+  if (state.phase === "space" || state.phase === "run") return;
   $("esc").hidden = true;
-  if (dis.now) sp.esc = vecOf(dis.now.seqs, state.mem, dis.clock / 100);
+  sp.from = state.phase;
+  // your own seal is shown even if it is not shared (it is only drawn here, never sent)
+  if (state.seqs && !sp.me) sp.me = { v: vecOf(state.seqs, state.mem), h1: state.sig.h1 >>> 0, h2: state.sig.h2 >>> 0, code: state.sig.code, cls: state.print.cls };
+  sp.esc = dis.now && dis.now.status === "lost" ? vecOf(dis.now.seqs, state.mem, dis.clock / 100) : null;
   state.phase = "space";
   paint();
   $("lead").textContent = T[lang].sp.loading;
@@ -1072,6 +1087,12 @@ async function enterSpace() {
   });
   cv.addEventListener("pointercancel", () => (sp.drag = null));
 })();
+
+function leaveSpace() {
+  state.phase = sp.from || "idle";
+  paint();
+  if (state.phase === "chase") compute();
+}
 
 async function unshare() {
   for (const m of loadMine()) { try { await fetch("/api/seals", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(m) }); } catch {} }
@@ -1125,10 +1146,11 @@ function paint() {
   $("howBtn").textContent = t.how;
   $("stage").dataset.phase = ph;
   $("play").hidden = ph !== "chase";
-  $("unshare").hidden = ph !== "space";
-  $("go").hidden = ph === "space";
+  $("unshare").hidden = ph !== "space" || !sp.mine;
+  $("mapBtn").textContent = t.sp.map;
+  $("mapBtn").hidden = ph === "space";
   $("unshare").textContent = t.sp.unshare;
-  $("save").hidden = ph !== "made" && ph !== "chase" && ph !== "space";
+  $("save").hidden = !state.seqs || (ph !== "made" && ph !== "chase" && ph !== "space");
   $("save").textContent = t.save;
   if (ph === "idle") {
     $("lead").textContent = t.lead0; $("stat").textContent = ""; $("go").textContent = t.start;
@@ -1144,8 +1166,8 @@ function paint() {
     drawBranch(seqs, N - 1);
     drawPrint("print", print, 1, 1, sig);
   } else if (ph === "space") {
-    $("go").textContent = t.sp.again;
-    $("lead").textContent = sp.err && !sp.others.length ? t.sp.offline : sp.others.length ? t.sp.lead : t.sp.alone;
+    $("go").textContent = t.sp.back;
+    $("lead").textContent = sp.err && !sp.others.length ? t.sp.offline : !sp.me ? t.sp.leadOthers : !sp.mine ? t.sp.leadPrivate : sp.esc ? t.sp.lead : t.sp.leadMine;
   } else {
     $("go").textContent = t.reset;
     paintPlay();
@@ -1155,8 +1177,8 @@ function paint() {
 
 $("go").addEventListener("click", () => {
   const ph = state.phase;
-  if (ph === "idle") { if (sp.consent) start(); else openConsent(); }
-  else if (ph === "space") { state.phase = "chase"; paint(); compute(); }
+  if (ph === "idle") { if (sp.asked) start(); else openConsent(); }
+  else if (ph === "space") leaveSpace();
   else if (ph === "made") chase();
   else if (ph === "chase") { DIALS.forEach((k) => (dis[k] = 0)); compute(); reticle(); }
 });
@@ -1180,9 +1202,10 @@ DIALS.forEach((k) => {
 $("howBtn").addEventListener("click", openSheet);
 $("save").addEventListener("click", saveSeal);
 $("escSpace").addEventListener("click", enterSpace);
+$("mapBtn").addEventListener("click", enterSpace);
 $("unshare").addEventListener("click", unshare);
-$("conYes").addEventListener("click", () => { sp.consent = true; $("con").hidden = true; start(); });
-$("conNo").addEventListener("click", () => { $("con").hidden = true; $("lead").textContent = T[lang].sp.declined; });
+$("conYes").addEventListener("click", () => { sp.consent = true; sp.asked = true; $("con").hidden = true; start(); });
+$("conNo").addEventListener("click", () => { sp.consent = false; sp.asked = true; $("con").hidden = true; start(); });
 $("escClose").addEventListener("click", () => { $("esc").hidden = true; });
 $("esc").addEventListener("click", (e) => { if (e.target.id === "esc") $("esc").hidden = true; });
 $("howClose").addEventListener("click", () => { $("how").hidden = true; });
