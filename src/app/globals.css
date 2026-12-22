@@ -55,7 +55,7 @@ footer .btns button{white-space:nowrap}
 body{background:radial-gradient(ellipse 90% 80% at 50% 40%,#1a222c 0%,#121820 60%,#0d1117 100%) fixed,#121820}
 body::before{opacity:.28}
 body::after{display:none}
-header h1{font-family:var(--font-display),var(--font-sans),sans-serif;font-weight:800;font-size:28px;line-height:32px;letter-spacing:.02em;word-spacing:-.18em;font-variant-numeric:proportional-nums;font-feature-settings:"pnum" 1}
+header h1{font-family:var(--font-display),var(--font-sans),sans-serif;font-weight:800;font-size:28px;line-height:32px;letter-spacing:.02em;font-variant-numeric:proportional-nums;font-feature-settings:"pnum" 1}
 header h1 small{font-family:var(--font-mono),monospace;font-weight:400;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);vertical-align:top}
 .go{background:var(--ink);color:#11161d;font-weight:600}
 .ghost{--panel:rgba(13,17,23,.7)}
