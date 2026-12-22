@@ -1,6 +1,25 @@
 // @ts-nocheck
 // The whole work runs in the browser: plain DOM and canvas, booted once by <Ulp />.
 let booted = false;
+
+// On wide screens, multi-line texts break only at the end of a sentence (。 or .); the extra breaks are for phones.
+const WIDE = typeof matchMedia === "function" ? matchMedia("(min-width: 760px)") : null;
+const BROKEN = ".lead, #escBody p, #conBody p, .thow";
+function tidyBreaks(el) {
+  const now = el.textContent;
+  if (el.dataset.shown !== now) el.dataset.raw = now; // new text arrived from the code
+  const raw = el.dataset.raw;
+  const out = WIDE && WIDE.matches ? raw.replace(/([^。．.!?！？])\n/g, (_, c) => (/[\u3000-\u9fff\uff00-\uffef]/.test(c) ? c : c + " ")) : raw;
+  el.dataset.shown = out;
+  if (now !== out) el.textContent = out;
+}
+function watchBreaks(root) {
+  const all = () => root.querySelectorAll(BROKEN).forEach(tidyBreaks);
+  new MutationObserver(all).observe(root, { childList: true, characterData: true, subtree: true });
+  if (WIDE) WIDE.addEventListener("change", all);
+  all();
+}
+
 export function boot() {
   if (booted) return;
   booted = true;
@@ -1297,5 +1316,6 @@ const ro2 = new ResizeObserver(() => { if (state.phase !== "run") paint(); });
 ro2.observe($("print"));
 document.fonts?.ready.then(() => { if (state.phase !== "run") paint(); });
 paint();
+watchBreaks(document.querySelector(".app"));
 
 }
