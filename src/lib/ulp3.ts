@@ -68,13 +68,13 @@ const T = {
       declined: "Only visitors who agree to share can take part.\nThe single-visitor version is at the top page.",
       see: "See everyone's seals", again: "Back to the chase", unshare: "Stop sharing", removed: "Your seal has been removed.",
       loading: "Gathering everyone's seals…",
-      lead: "Seals that round alike sit close together.\nRed is your seal; white is where you escaped to.",
+      lead: "Seals that round alike sit close together.\nRed is your seal; blue is where you escaped to.",
       leadOthers: "Everyone's shared seals.\nSeals that round alike sit close together.",
       leadMine: "Seals that round alike sit close together.\nRed is your seal.",
       leadPrivate: "Your seal is not shared;\nit is shown only on this screen.",
-      alone: "No one else has shared a seal yet.\nRed is your seal; white is where you escaped to.",
+      alone: "No one else has shared a seal yet.\nRed is your seal; blue is where you escaped to.",
       offline: "The shared seals are not available right now.",
-      me: "YOU", escaped: "ESCAPED", earlier: "YOU (earlier)",
+      me: "YOU", escaped: "ESCAPED", earlier: "YOU",
     },
     tracker: "Tracker", locked: "locked on you", lost: "lost you",
     about: "1 ULP",
@@ -148,13 +148,13 @@ const T = {
       declined: "共有に同意した方だけが参加できます。\nひとりで遊べる版はトップページにあります。",
       see: "みんなの印を見る", again: "追跡に戻る", unshare: "共有をやめる", removed: "あなたの印を削除しました。",
       loading: "みんなの印を集めています…",
-      lead: "丸め方の似た印ほど、近くに並びます。\n赤があなたの印、白が逃げた先です。",
+      lead: "丸め方の似た印ほど、近くに並びます。\n赤があなたの印、青が逃げた先です。",
       leadOthers: "共有された、みんなの印です。\n丸め方の似た印ほど、近くに並びます。",
       leadMine: "丸め方の似た印ほど、近くに並びます。\n赤があなたの印です。",
       leadPrivate: "あなたの印は共有していないので、\nこの画面にだけ表示しています。",
-      alone: "まだ、ほかに共有された印はありません。\n赤があなたの印、白が逃げた先です。",
+      alone: "まだ、ほかに共有された印はありません。\n赤があなたの印、青が逃げた先です。",
       offline: "共有された印に、いまはつながりません。",
-      me: "YOU", escaped: "ESCAPED", earlier: "前回のYOU",
+      me: "YOU", escaped: "ESCAPED", earlier: "YOU",
     },
     tracker: "追跡者", locked: "あなたを捕捉中", lost: "見失った",
     about: "1 ULP",
@@ -1069,9 +1069,9 @@ function drawSpace(now) {
   const a = pin(g, pr, sp.meP, 4, red);
   card(g, a, pr(sp.meP.x, sp.meP.y + groundAt(sp.meP.x, sp.meP.z), sp.meP.z)[2] * 0.8, sealImage("__me", () => ({ print: makePrint(state.sig, state.seqs, 2.6), sig: state.sig }), "--red"), `${t.sp.me} · ${state.sig.code}`, red, h, true);
   if (sp.escP) {
-    const b = pin(g, pr, sp.escP, 4, ink);
-    g.setLineDash([3, 4]); g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
-    card(g, b, pr(sp.escP.x, sp.escP.y + groundAt(sp.escP.x, sp.escP.z), sp.escP.z)[2] * 0.8, sealImage("__esc", () => ({ print: makePrint(dis.now.sig, dis.now.seqs, 2.6), sig: dis.now.sig }), "--seal"), `${t.sp.escaped} · ${dis.now.sig.code}`, ink, h, true);
+    const esc = css("--escape"), b = pin(g, pr, sp.escP, 4, esc);
+    g.setLineDash([3, 4]); g.strokeStyle = esc; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
+    card(g, b, pr(sp.escP.x, sp.escP.y + groundAt(sp.escP.x, sp.escP.z), sp.escP.z)[2] * 0.8, sealImage("__esc", () => ({ print: makePrint(dis.now.sig, dis.now.seqs, 2.6), sig: dis.now.sig }), "--escape"), `${t.sp.escaped} · ${dis.now.sig.code}`, esc, h, true);
   }
   drawSel(g, w, mute);
   sp.raf = requestAnimationFrame(drawSpace);

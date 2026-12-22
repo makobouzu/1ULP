@@ -196,3 +196,4 @@ header nav .lnk{white-space:nowrap}
 header h1{white-space:nowrap}
 /* the map takes the whole stage, on PC too */
 @media (min-width:820px){.stage[data-phase=space]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.stage[data-phase=space] .read{align-content:start}}
+:root{--escape:#5cb8e6}
