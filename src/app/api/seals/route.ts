@@ -60,12 +60,16 @@ export async function POST(req: Request) {
     Number.isInteger(h1) && (h1 as number) >= 0 && (h1 as number) < 2 ** 32 &&
     Number.isInteger(h2) && (h2 as number) >= 0 && (h2 as number) < 2 ** 32;
   if (!ok) return json({ error: "bad_request" }, 400);
-  const id = randomBytes(9).toString("base64url"), key = randomBytes(18).toString("base64url");
+  // one seal per device: the ID comes from the seal's own hashes, so the same device always lands on the same document
+  const id = `d${(h1 as number).toString(16).padStart(8, "0")}${(h2 as number).toString(16).padStart(8, "0")}`;
+  const key = randomBytes(18).toString("base64url");
   // "at" orders the list; it is rounded to the day, so the stored data says nothing about when you came
   const day = Math.floor(Date.now() / 86_400_000) * 86_400_000 + Math.floor(Math.random() * 86_400_000);
   try {
     await create(COL, id, { v: (v as number[]).map((x) => Math.round(x * 1e4) / 1e4), code, cls, h1, h2, at: day, keyHash: sha(key) });
   } catch (e) {
+    // already shared from this device: keep the first one (its key stays with whoever saved it)
+    if (String(e).includes("firestore 409")) return json({ id, existed: true });
     console.error("seals create", e);
     return json({ error: "failed" }, 500);
   }

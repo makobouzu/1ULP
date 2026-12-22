@@ -909,8 +909,11 @@ async function share() {
   try {
     const r = await fetch("/api/seals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sp.me) });
     if (!r.ok) throw new Error(String(r.status));
-    sp.mine = await r.json();
-    saveMine([...loadMine(), sp.mine]);
+    const got = await r.json();
+    const had = loadMine().find((m) => m.id === got.id);
+    // this device had shared before: keep the key from that time (if it was this browser)
+    sp.mine = had || got;
+    if (!had && got.key) saveMine([...loadMine(), got]);
   } catch (e) { sp.err = String(e.message || e); }
 }
 async function fetchOthers() {
