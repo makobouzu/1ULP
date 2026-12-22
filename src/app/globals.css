@@ -151,3 +151,13 @@ footer{justify-content:flex-end}
 /* sheets scroll on small screens: a plain frame, so the panel and border follow the scrolled content */
 .sheet .card.cut{clip-path:none;background:var(--panel);border:1px solid var(--line)!important}
 .sheet .card.cut::before{display:none}
+/* v2: the verdict as a threshold */
+.tscore{margin:0;font-size:20px;line-height:24px;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--ink);overflow-wrap:anywhere}
+.track[data-status=you] .tscore{color:var(--red)}
+.bar.th{position:relative;overflow:visible}
+.bar.th::after{content:"";position:absolute;left:50%;top:-4px;width:1px;height:11px;background:var(--ink)}
+.escv:has(li:nth-child(2):last-child){grid-template-columns:1fr;gap:6px}
+.escv:has(li:nth-child(2):last-child) li{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.escv b.mono{font-family:var(--font-mono),monospace;font-weight:500;font-size:16px;line-height:22px;white-space:nowrap}
+.escv li:last-child b.mono{color:var(--ink)}
+.escv li:first-child b.mono{color:var(--red)}
