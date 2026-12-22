@@ -63,19 +63,15 @@ const T = {
     read: { sure: "\u201cThat is definitely you.\u201d", likely: "\u201cAlmost certainly you.\u201d", doubt: "\u201cStill, I suspect it is you.\u201d", edge: "\u201cI'm not sure any more\u2026\u201d One more step and it loses you.", no: "\u201cThis is not you.\u201d" },
     sp: {
       conTitle: "Sharing your seal",
-      conBody: ["This version puts your seal in a space shared with other visitors.", "What is saved: the numbers that shape the seal (where each calculation first left the exact answer) and the seal's ID. No name, IP address, location or time of day.", "You can remove your seal from this device at any time."],
+      conBody: ["What is saved is only the numbers that shape your seal\n(where each calculation first left the exact answer)\nand the seal's ID.\nNo name, IP address, location or time of day."],
       conYes: "Agree and begin", conNo: "Not now",
       declined: "Only visitors who agree to share can take part.\nThe single-visitor version is at the top page.",
-      enter: "Enter the space", unshare: "Stop sharing", removed: "Your seal has been removed from the space.",
+      see: "See everyone's seals", again: "Back to the chase", unshare: "Stop sharing", removed: "Your seal has been removed.",
       loading: "Gathering everyone's seals…",
-      lead: "Seals that round alike sit close together.\nDrag your seal into a crowd and hide among them.",
-      alone: "No one else is here yet.\nThere is no crowd to hide in.",
-      lost: "You are lost in the crowd.\nThe tracker cannot tell you from the seals around you.",
-      offline: "The shared space is not available right now.",
-      count: (n, k) => `${n} other seals · ${k} within reach`,
-      you: "YOU",
-      escTime: (k) => `${k} seals around you`,
-      esc: ["You moved your seal close to others\nand slipped in among them.", "What turned the verdict from 1 to 0\nwas a difference of just 1 ULP.", "Which also means: alone, a slip that small\nwas enough to tell you apart."],
+      lead: "Seals that round alike sit close together.\nRed is your seal; white is where you escaped to.",
+      alone: "No one else has shared a seal yet.\nRed is your seal; white is where you escaped to.",
+      offline: "The shared seals are not available right now.",
+      me: "YOU", escaped: "ESCAPED",
     },
     tracker: "Tracker", locked: "locked on you", lost: "lost you",
     about: "1 ULP",
@@ -144,19 +140,15 @@ const T = {
     read: { sure: "「間違いなく、あなたです。」", likely: "「ほぼ、あなただと思います。」", doubt: "「まだ、あなただと疑っています。」", edge: "「……分からなくなってきました。」あと一歩で見失います。", no: "「これは、あなたではありません。」" },
     sp: {
       conTitle: "印の共有について",
-      conBody: ["この版では、あなたの印を、ほかの体験者と同じ空間に並べます。", "保存するのは、印の形を決める数値(どの計算がどこで正確な答えからずれたか)と、印のIDだけです。名前・IPアドレス・位置・日時は保存しません。", "共有した印は、この端末からいつでも削除できます。"],
+      conBody: ["保存するのは、印の形を決める数値\n(どの計算がどこで正確な答えからずれたか)と、\n印のIDだけです。\n名前・IPアドレス・位置・日時は保存しません。"],
       conYes: "同意してはじめる", conNo: "やめる",
       declined: "共有に同意した方だけが参加できます。\nひとりで遊べる版はトップページにあります。",
-      enter: "空間に入る", unshare: "共有をやめる", removed: "あなたの印を空間から削除しました。",
+      see: "みんなの印を見る", again: "追跡に戻る", unshare: "共有をやめる", removed: "あなたの印を削除しました。",
       loading: "みんなの印を集めています…",
-      lead: "丸め方の似た印ほど、近くに並びます。\n自分の印をドラッグして、人混みに紛れてください。",
-      alone: "まだ、ほかに誰もいません。\n紛れこむ人混みがありません。",
-      lost: "人混みに紛れました。\n追跡者には、まわりの印と見分けがつきません。",
-      offline: "共有の空間に、いまはつながりません。",
-      count: (n, k) => `ほかの印 ${n}個 · すぐそばに ${k}個`,
-      you: "YOU",
-      escTime: (k) => `まわりに ${k}個の印`,
-      esc: ["あなたは自分の印をほかの印に寄せて、\n人混みの中に紛れこみました。", "判定を1から0に変えた最後の一歩は、\nたった1 ULPの差でした。", "裏を返せば、ひとりでいる限り、\nそれほど小さなずれで見分けられてしまうのです。"],
+      lead: "丸め方の似た印ほど、近くに並びます。\n赤があなたの印、白が逃げた先です。",
+      alone: "まだ、ほかに共有された印はありません。\n赤があなたの印、白が逃げた先です。",
+      offline: "共有された印に、いまはつながりません。",
+      me: "YOU", escaped: "ESCAPED",
     },
     tracker: "追跡者", locked: "あなたを捕捉中", lost: "見失った",
     about: "1 ULP",
@@ -729,7 +721,7 @@ function frame(now) {
   const grow = Math.min(1, 0.15 * f + 0.85 * (branchedNow / total) * f + (f >= 1 ? 1 : 0));
   drawPrint("print", print, grow, t > DUR ? (t - DUR) / RING : 0, sig);
   if (t < DUR + RING) state.raf = requestAnimationFrame(frame);
-  else { state.phase = "made"; sp.shared = false; paint(); share().finally(() => { sp.shared = true; if (state.phase === "made") paint(); }); }
+  else { state.phase = "made"; paint(); if (sp.consent && !sp.me) share(); }
 }
 
 async function start() {
@@ -839,7 +831,7 @@ function reticle() {
   const cv = $("reticle");
   const { g, w, h } = fit(cv);
   g.clearRect(0, 0, w, h);
-  if (state.phase !== "chase" || !dis.now) return; // the shared space draws its own frame
+  if (state.phase !== "chase" || !dis.now) return;
   const st = dis.now.status, S = Math.min(w, h), cx = w / 2, cy = h / 2, r = Math.min(S / 2, w / 2 - 2, h / 2 - 14), L = r * 0.22;
   g.strokeStyle = g.fillStyle = css("--ink"); g.lineWidth = 1.2;
   g.font = `400 10px ${MONO}`; g.textBaseline = "bottom"; g.textAlign = "left";
@@ -875,18 +867,9 @@ function showEscape() {
   const [p1, ...rest] = t.esc.body;
   $("escBody").innerHTML = `<p>${p1}</p>` + step + rest.map((x) => `<p>${x}</p>`).join("");
   $("escClose").textContent = t.close;
+  $("escSpace").textContent = t.sp.see;
   $("esc").hidden = false;
 }
-
-function openConsent() {
-  const t = T[lang];
-  $("conTitle").textContent = t.sp.conTitle;
-  $("conBody").innerHTML = t.sp.conBody.map((x) => `<p>${x}</p>`).join("");
-  $("conYes").textContent = t.sp.conYes; $("conNo").textContent = t.sp.conNo;
-  $("con").hidden = false; $("conYes").focus();
-}
-$("conYes").addEventListener("click", () => { sp.consent = true; $("con").hidden = true; start(); });
-$("conNo").addEventListener("click", () => { $("con").hidden = true; $("lead").textContent = T[lang].sp.declined; });
 
 function openSheet() {
   const t = T[lang];
@@ -897,31 +880,30 @@ function openSheet() {
   $("howClose").focus();
 }
 
-// ------------------------------------------------------------------ many visitors: shared seals, mapped in 3D by how alike their rounding is
+// ------------------------------------------------------------------ after the chase: everyone's shared seals, mapped in 3D by how alike they round
 // what is shared: only the numbers that shape a seal (where each sequence first left the exact answer, and a speed bucket)
 const DIMV = 21;
-function vecOf(seqs, mem) {
+function vecOf(seqs, mem, clockBlur = 0) {
   const v = seqs.slice(0, 20).map((q) => (q.k < 0 ? 1 : Math.min(0.9999, q.k / N)));
   while (v.length < 20) v.push(1);
   const ns = mem.ns.reduce((a, b) => a + b, 0) / mem.ns.length;
-  v.push(Math.max(0, Math.min(1, (Math.log10(Math.max(1e-9, ns)) + 8.5) / 2.5)));
+  const s = Math.max(0, Math.min(1, (Math.log10(Math.max(1e-9, ns)) + 8.5) / 2.5));
+  v.push(s + (0.5 - s) * clockBlur);
   return v.map((x) => Math.round(x * 1e4) / 1e4);
 }
 const seqsOfV = (v) => v.slice(0, 20).map((x, i) => ({ name: String(i), k: x >= 0.9999 ? -1 : Math.round(x * N), dir: 1, gap: 0 }));
 const printOfV = (v, h1, h2, code) => { const sig = { h1, h2, code }; return { sig, print: makePrint(sig, seqsOfV(v)) }; };
 
-const sp = { consent: false, mine: null, others: [], ready: false, err: "", P: null, origin: null, trail: [], yaw: 0.6, pitch: 0.55, dist: 3.9, drag: null, sel: -1, raf: 0, last: 0, field: null, basis: null, me: null, won: false, seen: 0 };
+const sp = { consent: false, shared: false, mine: null, me: null, esc: null, others: [], err: "", yaw: 0.6, pitch: 0.55, dist: 3.9, drag: null, sel: -1, raf: 0, last: 0, field: null };
 const loadMine = () => { try { return JSON.parse(localStorage.getItem("ulp.mine") || "[]"); } catch { return []; } };
 const saveMine = (a) => { try { localStorage.setItem("ulp.mine", JSON.stringify(a.slice(-20))); } catch {} };
 
 async function share() {
-  const v = vecOf(state.seqs, state.mem);
-  sp.me = { v, h1: state.sig.h1 >>> 0, h2: state.sig.h2 >>> 0, code: state.sig.code, cls: state.print.cls };
+  sp.me = { v: vecOf(state.seqs, state.mem), h1: state.sig.h1 >>> 0, h2: state.sig.h2 >>> 0, code: state.sig.code, cls: state.print.cls };
   try {
     const r = await fetch("/api/seals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sp.me) });
     if (!r.ok) throw new Error(String(r.status));
-    const { id, key } = await r.json();
-    sp.mine = { id, key };
+    sp.mine = await r.json();
     saveMine([...loadMine(), sp.mine]);
   } catch (e) { sp.err = String(e.message || e); }
 }
@@ -934,15 +916,14 @@ async function fetchOthers() {
   } catch (e) { sp.err = sp.err || String(e.message || e); sp.others = []; }
 }
 
-// a 3D map from 21 numbers: principal components of everyone's vectors (you included), scaled into the room
+// principal components of everyone's vectors (your own seal included), scaled into the room
 function layout() {
   const all = [...sp.others.map((o) => o.v), sp.me.v];
   const n = all.length, mean = new Array(DIMV).fill(0);
   all.forEach((v) => v.forEach((x, i) => (mean[i] += x / n)));
   const X = all.map((v) => v.map((x, i) => x - mean[i]));
   const C = Array.from({ length: DIMV }, (_, i) => Array.from({ length: DIMV }, (_, j) => X.reduce((a, r) => a + r[i] * r[j], 0) / Math.max(1, n - 1)));
-  const comps = [];
-  const rand = rng(12345);
+  const comps = [], rand = rng(12345);
   for (let c = 0; c < 3; c++) {
     let b = Array.from({ length: DIMV }, () => rand() - 0.5);
     for (let it = 0; it < 60; it++) {
@@ -954,13 +935,11 @@ function layout() {
   }
   const proj = (v) => comps.map((q) => v.reduce((a, x, i) => a + (x - mean[i]) * q[i], 0));
   const P = all.map(proj), sc = [0, 1, 2].map((c) => Math.max(1e-6, ...P.map((p) => Math.abs(p[c]))));
-  sp.basis = { proj, sc };
-  const place = (v) => { const p = proj(v); return { x: (p[0] / sc[0]) * 0.95, z: (p[1] / sc[1]) * 0.95, y: 0.12 + 0.22 * (p[2] / sc[2] + 1) }; };
+  const place = (v) => { const p = proj(v); const cl = (x) => Math.max(-1.15, Math.min(1.15, x)); return { x: cl((p[0] / sc[0]) * 0.95), z: cl((p[1] / sc[1]) * 0.95), y: 0.12 + 0.22 * Math.max(-1, Math.min(1, p[2] / sc[2])) + 0.22 }; };
   sp.others.forEach((o) => (o.p = place(o.v)));
-  sp.origin = place(sp.me.v);
-  sp.P = { ...sp.origin };
-  sp.trail = [{ x: sp.P.x, z: sp.P.z }];
-  // the crowd as terrain: where many seals sit close together, the ground rises
+  sp.meP = place(sp.me.v);
+  sp.escP = sp.esc ? place(sp.esc) : null;
+  // where many seals sit close together, the ground rises
   const G = 36, F = [];
   for (let gz = 0; gz < G; gz++) { const row = []; for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); let d = 0; sp.others.forEach((o) => { const dx = x - o.p.x, dz = z - o.p.z; d += Math.exp(-(dx * dx + dz * dz) / 0.02); }); row.push(d); } F.push(row); }
   const mx = Math.max(1, ...F.flat());
@@ -973,48 +952,32 @@ const groundAt = (x, z) => {
   return F[iz][ix] * (1 - tx) * (1 - tz) + F[iz][ix + 1] * tx * (1 - tz) + F[iz + 1][ix] * (1 - tx) * tz + F[iz + 1][ix + 1] * tx * tz;
 };
 
-// what you present while you wander: a mix of the seals around you, and your own the more you stay near it
-function presented() {
-  const pts = [{ p: sp.origin, v: sp.me.v }, ...sp.others];
-  let W = 0; const v = new Array(DIMV).fill(0);
-  pts.forEach((o) => { const d2 = (o.p.x - sp.P.x) ** 2 + (o.p.z - sp.P.z) ** 2; const w = 1 / (d2 + 0.002) ** 2; W += w; o.v.forEach((x, i) => (v[i] += w * x)); });
-  return v.map((x) => x / W);
-}
-
-// the tracker: you are you while no crowd of K others surrounds you
-const RAD = 0.09;
-function track() {
-  const n = sp.others.length;
-  if (!n) return { score: 1, status: "alone", near: 0 };
-  const K = Math.min(3, n);
-  const d = sp.others.map((o) => Math.hypot(o.p.x - sp.P.x, o.p.z - sp.P.z)).sort((a, b) => a - b);
-  const dK = d[K - 1], near = d.filter((x) => x <= RAD).length;
-  if (dK <= RAD) return { score: 0.5 - ULP_DOWN, status: "lost", near };
-  const rel = (dK - RAD) / RAD;
-  const score = rel < 0.25 ? 0.5 + Math.max(1, Math.ceil((rel / 0.25) * NEAR)) * ULP_UP : Math.min(1, 0.5 + NEAR * ULP_UP + 0.5 * Math.min(1, (rel - 0.25) / 6));
-  return { score, status: "you", near };
-}
-
-// camera and projection
 function cam(w, h) {
   const { yaw, pitch, dist } = sp, C = [dist * Math.cos(pitch) * Math.sin(yaw), dist * Math.sin(pitch), dist * Math.cos(pitch) * Math.cos(yaw)];
   const T0 = [0, 0.12, 0], f = [T0[0] - C[0], T0[1] - C[1], T0[2] - C[2]], fl = Math.hypot(...f); f.forEach((x, i) => (f[i] = x / fl));
   const r = [-f[2], 0, f[0]], rl = Math.hypot(...r); r.forEach((x, i) => (r[i] = x / rl));
   const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
   const F = Math.min(w, h) * 1.35;
-  const pr = (x, y, z) => { const d = [x - C[0], y - C[1], z - C[2]]; const zc = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; return [w / 2 + ((d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / zc) * F, h / 2 - ((d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / zc) * F, zc]; };
-  const ray = (sx, sy) => { const a = (sx - w / 2) / F, b = -(sy - h / 2) / F; const d = [f[0] + r[0] * a + u[0] * b, f[1] + r[1] * a + u[1] * b, f[2] + r[2] * a + u[2] * b]; if (d[1] >= -1e-6) return null; const t = -C[1] / d[1]; return { x: C[0] + t * d[0], z: C[2] + t * d[2] }; };
-  return { pr, ray };
+  return (x, y, z) => { const d = [x - C[0], y - C[1], z - C[2]]; const zc = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; return [w / 2 + ((d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / zc) * F, h / 2 - ((d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / zc) * F, zc]; };
+}
+
+function pin(g, pr, p, size, style) {
+  const gy = groundAt(p.x, p.z), base = pr(p.x, gy, p.z), top = pr(p.x, gy + p.y, p.z);
+  g.strokeStyle = style; g.fillStyle = style; g.lineWidth = size > 3 ? 1.4 : 0.8;
+  g.beginPath(); g.moveTo(base[0], base[1]); g.lineTo(top[0], top[1]); g.stroke();
+  g.beginPath(); g.ellipse(base[0], base[1], size + 2, (size + 2) * 0.4, 0, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(top[0], top[1], size, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(top[0], top[1], size * 2.3, 0, Math.PI * 2); g.stroke();
+  return top;
 }
 
 function drawSpace(now) {
   if (state.phase !== "space") { sp.raf = 0; return; }
-  const cv = $("space"), { g, w, h } = fit(cv);
-  if (!sp.drag && !sp.won) sp.yaw += (now - (sp.last || now)) * 0.00004;
+  const { g, w, h } = fit($("space"));
+  if (!sp.drag) sp.yaw += (now - (sp.last || now)) * 0.00004;
   sp.last = now;
-  const { pr } = cam(w, h), ink = css("--ink"), mute = css("--mute"), red = css("--red");
+  const pr = cam(w, h), ink = css("--ink"), mute = css("--mute"), red = css("--red"), t = T[lang];
   g.clearRect(0, 0, w, h);
-  // floor grid
   g.lineWidth = 0.6; g.strokeStyle = "rgba(236,235,230,0.14)";
   for (let i = -6; i <= 6; i++) {
     const a = i / 5;
@@ -1023,56 +986,29 @@ function drawSpace(now) {
   }
   g.fillStyle = "rgba(236,235,230,0.28)";
   for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const p = pr(i / 5, 0, j / 5); g.fillRect(p[0] - 0.8, p[1] - 0.8, 1.6, 1.6); }
-  // the crowd's terrain, as contour-like ridges
   if (sp.field && sp.others.length) {
     const { G, F } = sp.field;
-    g.lineWidth = 0.9;
-    for (let gz = 0; gz < G; gz += 1) {
+    g.lineWidth = 0.9; g.strokeStyle = "rgba(236,235,230,0.32)";
+    for (let gz = 0; gz < G; gz++) {
       g.beginPath(); let any = false;
-      for (let gx = 0; gx < G; gx++) {
-        const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1), y = F[gz][gx];
-        const p = pr(x, y, z); gx ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); if (y > 0.01) any = true;
-      }
-      if (any) { g.strokeStyle = "rgba(236,235,230,0.32)"; g.stroke(); }
+      for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1), y = F[gz][gx]; const p = pr(x, y, z); gx ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); if (y > 0.01) any = true; }
+      if (any) g.stroke();
     }
   }
-  // everyone else: a pin and a ring, a code beside the ones near you
-  const ord = sp.others.map((o, i) => [pr(o.p.x, o.p.y, o.p.z)[2], i]).sort((a, b) => b[0] - a[0]);
-  g.font = `400 9px ${MONO}`; g.textBaseline = "middle";
-  ord.forEach(([, i]) => {
-    const o = sp.others[i], base = pr(o.p.x, groundAt(o.p.x, o.p.z), o.p.z), top = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z);
-    const sel = i === sp.sel;
-    g.strokeStyle = sel ? ink : "rgba(236,235,230,0.55)"; g.lineWidth = 0.8;
-    g.beginPath(); g.moveTo(base[0], base[1]); g.lineTo(top[0], top[1]); g.stroke();
-    g.beginPath(); g.ellipse(base[0], base[1], 4, 1.6, 0, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = sel ? ink : "rgba(236,235,230,0.8)";
-    g.beginPath(); g.arc(top[0], top[1], sel ? 3.2 : 2.2, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(top[0], top[1], sel ? 7 : 5, 0, Math.PI * 2); g.stroke();
-    const dme = Math.hypot(o.p.x - sp.P.x, o.p.z - sp.P.z);
-    if (sel || dme < RAD * 2.2) { g.fillStyle = mute; g.textAlign = "left"; g.fillText(o.code, top[0] + 8, top[1]); }
+  g.font = `400 9px ${MONO}`; g.textBaseline = "middle"; g.textAlign = "left";
+  sp.others.map((o, i) => [pr(o.p.x, o.p.y, o.p.z)[2], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => {
+    const o = sp.others[i], sel = i === sp.sel, top = pin(g, pr, o.p, sel ? 3.2 : 2.2, sel ? ink : "rgba(236,235,230,0.7)");
+    if (sel) { g.fillStyle = mute; g.fillText(o.code, top[0] + 9, top[1]); }
   });
-  // your path and you
-  g.strokeStyle = "rgba(236,235,230,0.5)"; g.setLineDash([2, 3]); g.lineWidth = 1; g.beginPath();
-  sp.trail.forEach((q, i) => { const p = pr(q.x, groundAt(q.x, q.z) + 0.002, q.z); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.stroke(); g.setLineDash([]);
-  const gy = groundAt(sp.P.x, sp.P.z), yb = pr(sp.P.x, gy, sp.P.z), yt = pr(sp.P.x, gy + 0.3, sp.P.z);
-  g.strokeStyle = ink; g.lineWidth = 1.4; g.beginPath(); g.moveTo(yb[0], yb[1]); g.lineTo(yt[0], yt[1]); g.stroke();
-  g.beginPath(); g.ellipse(yb[0], yb[1], 9, 3.4, 0, 0, Math.PI * 2); g.stroke();
-  // the radius inside which a crowd hides you
-  g.setLineDash([3, 4]); g.lineWidth = 0.8; g.beginPath();
-  for (let a = 0; a <= 48; a++) { const t = (a / 48) * Math.PI * 2, x = sp.P.x + Math.cos(t) * RAD, z = sp.P.z + Math.sin(t) * RAD; const p = pr(x, groundAt(x, z), z); a ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
-  g.stroke(); g.setLineDash([]);
-  g.fillStyle = ink; g.beginPath(); g.arc(yt[0], yt[1], 4, 0, Math.PI * 2); g.fill();
-  // the tracker's frame on you
-  const tr = sp.tr || track();
-  const L = 9, R = 20;
-  if (tr.status !== "lost") {
-    g.strokeStyle = red; g.fillStyle = red; g.lineWidth = 1.2;
-    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const cx = yt[0], cy = yt[1]; g.beginPath(); g.moveTo(cx + sx * R, cy + sy * (R - L)); g.lineTo(cx + sx * R, cy + sy * R); g.lineTo(cx + sx * (R - L), cy + sy * R); g.stroke(); }
-    g.font = `400 10px ${MONO}`; g.textAlign = "left"; g.textBaseline = "bottom"; g.fillText(`MATCH · ${fmt(tr.score)}`, yt[0] - R, yt[1] - R - 4);
-  } else { g.fillStyle = mute; g.font = `400 10px ${MONO}`; g.textAlign = "left"; g.textBaseline = "bottom"; g.fillText(`NO MATCH · ${fmt(tr.score)}`, yt[0] - R, yt[1] - R - 4); }
-  // your seal as you present it now, small, bottom left
-  if (sp.view) { const S = Math.min(110, w * 0.28); g.save(); g.translate(4, h - S - 16); drawPrintOn(g, S, S, sp.view.print, 1, 1, sp.view.sig); g.restore(); g.fillStyle = mute; g.font = `400 10px ${MONO}`; g.textAlign = "center"; g.textBaseline = "top"; g.fillText(T[lang].sp.you, 4 + S / 2, h - 14); }
-  // a seal you tapped, drawn small in the corner
+  // you: where your own seal sits, and where your disguised seal went when you got away
+  g.font = `400 10px ${MONO}`;
+  const a = pin(g, pr, sp.meP, 4, red);
+  g.fillStyle = red; g.fillText(`${t.sp.me} · ${state.sig.code}`, a[0] + 11, a[1]);
+  if (sp.escP) {
+    const b = pin(g, pr, sp.escP, 4, ink);
+    g.setLineDash([3, 4]); g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
+    g.fillStyle = ink; g.fillText(t.sp.escaped, b[0] + 11, b[1]);
+  }
   if (sp.sel >= 0 && sp.others[sp.sel]) {
     const o = sp.others[sp.sel]; o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code);
     const S = Math.min(120, w * 0.3), x0 = w - S - 4, y0 = 4;
@@ -1082,91 +1018,47 @@ function drawSpace(now) {
   sp.raf = requestAnimationFrame(drawSpace);
 }
 
-function updateSpace() {
-  const t = T[lang], tr = track(); sp.tr = tr;
-  const pv = presented();
-  sp.view = printOfV(pv, sp.me.h1, sp.me.h2, state.sig.code);
-  $("tLab").textContent = t.verdictLabel;
-  $("tState").textContent = tr.status === "lost" ? t.status.lost : t.status.you;
-  $("tVal").textContent = tr.status === "lost" ? "0" : "1";
-  $("tScoreLab").textContent = t.scoreLabel;
-  $("tScoreVal").textContent = fmt(tr.score);
-  $("tBar").style.width = `${Math.max(0, Math.min(100, tr.score * 100))}%`;
-  $("track").dataset.status = tr.status === "lost" ? "lost" : "you";
-  $("tHow").hidden = false;
-  $("tHow").textContent = t.sp.count(sp.others.length, tr.near);
-  $("lead").textContent = sp.err && !sp.others.length ? t.sp.offline : tr.status === "alone" ? t.sp.alone : tr.status === "lost" ? t.sp.lost : t.sp.lead;
-  if (tr.status === "lost" && !sp.won) { sp.won = true; setTimeout(showEscapeSpace, 600); }
-  if (tr.status !== "lost") sp.won = false;
-}
-
-function showEscapeSpace() {
-  if (!sp.tr || sp.tr.status !== "lost") return;
-  const t = T[lang];
-  $("escTitle").textContent = t.esc.title;
-  $("escTime").textContent = t.sp.escTime(sp.tr.near);
-  $("escVals").hidden = true;
-  const step = `<div class="escstep"><div class="eh"><span>${t.esc.score}</span><span>${t.esc.verdict}</span></div>` +
-    `<div class="er you"><b class="mono">${fmt(0.5 + ULP_UP)}</b><em>${t.esc.v1}</em></div><div class="ed mono">↓ 1 ULP</div>` +
-    `<div class="er"><b class="mono">${fmt(0.5 - ULP_DOWN)}</b><em>${t.esc.v0}</em></div></div>`;
-  $("escBody").innerHTML = `<p>${t.sp.esc[0]}</p>` + step + t.sp.esc.slice(1).map((x) => `<p>${x}</p>`).join("");
-  $("escClose").textContent = t.close;
-  $("esc").hidden = false;
-}
-
 async function enterSpace() {
-  if (location.hostname === "127.0.0.1") window.__sp = { sp, cam, groundAt, updateSpace };
+  $("esc").hidden = true;
+  if (dis.now) sp.esc = vecOf(dis.now.seqs, state.mem, dis.clock / 100);
   state.phase = "space";
   paint();
   $("lead").textContent = T[lang].sp.loading;
   await fetchOthers();
   layout();
-  updateSpace();
+  paint();
   if (!sp.raf) sp.raf = requestAnimationFrame(drawSpace);
 }
 
-// pointer: drag yourself across the floor; drag elsewhere to turn the room; tap a seal to look at it
+// drag to turn the room; tap a seal to look at it
 (function spaceInput() {
   const cv = $("space");
   const pick = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; };
-  cv.addEventListener("pointerdown", (e) => {
-    if (state.phase !== "space" || !sp.P) return;
-    const [sx, sy, w, h] = pick(e), { pr } = cam(w, h);
-    const gy = groundAt(sp.P.x, sp.P.z), me = pr(sp.P.x, gy + 0.3, sp.P.z), base = pr(sp.P.x, gy, sp.P.z);
-    const onMe = Math.hypot(sx - me[0], sy - me[1]) < 30 || Math.hypot(sx - base[0], sy - base[1]) < 30;
-    sp.drag = { kind: onMe ? "me" : "turn", x: sx, y: sy, yaw: sp.yaw, pitch: sp.pitch, moved: false };
-    cv.setPointerCapture(e.pointerId); e.preventDefault();
-  });
-  cv.addEventListener("pointermove", (e) => {
-    if (!sp.drag) return;
-    const [sx, sy, w, h] = pick(e), D = sp.drag;
-    if (Math.hypot(sx - D.x, sy - D.y) > 4) D.moved = true;
-    if (D.kind === "turn") { sp.yaw = D.yaw - (sx - D.x) * 0.008; sp.pitch = Math.max(0.2, Math.min(1.2, D.pitch + (sy - D.y) * 0.005)); return; }
-    const hit = cam(w, h).ray(sx, sy);
-    if (!hit) return;
-    sp.P.x = Math.max(-1.15, Math.min(1.15, hit.x)); sp.P.z = Math.max(-1.15, Math.min(1.15, hit.z));
-    const lt = sp.trail[sp.trail.length - 1];
-    if (Math.hypot(lt.x - sp.P.x, lt.z - sp.P.z) > 0.02) { sp.trail.push({ x: sp.P.x, z: sp.P.z }); if (sp.trail.length > 400) sp.trail.shift(); }
-    if (!sp.busy) sp.busy = requestAnimationFrame(() => { sp.busy = 0; updateSpace(); });
-  });
-  const end = (e) => {
-    const D = sp.drag; sp.drag = null;
-    if (!D || D.moved) return;
-    // a tap: select the nearest seal on screen
-    const [sx, sy, w, h] = pick(e), { pr } = cam(w, h);
+  cv.addEventListener("pointerdown", (e) => { if (state.phase !== "space") return; const [sx, sy] = pick(e); sp.drag = { x: sx, y: sy, yaw: sp.yaw, pitch: sp.pitch, moved: false }; cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+  cv.addEventListener("pointermove", (e) => { const D = sp.drag; if (!D) return; const [sx, sy] = pick(e); if (Math.hypot(sx - D.x, sy - D.y) > 4) D.moved = true; sp.yaw = D.yaw - (sx - D.x) * 0.008; sp.pitch = Math.max(0.2, Math.min(1.2, D.pitch + (sy - D.y) * 0.005)); });
+  cv.addEventListener("pointerup", (e) => {
+    const D = sp.drag; sp.drag = null; if (!D || D.moved) return;
+    const [sx, sy, w, h] = pick(e), pr = cam(w, h);
     let best = -1, bd = 24;
     sp.others.forEach((o, i) => { const p = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z); const d = Math.hypot(p[0] - sx, p[1] - sy); if (d < bd) { bd = d; best = i; } });
     sp.sel = best === sp.sel ? -1 : best;
-  };
-  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", () => (sp.drag = null));
+  });
+  cv.addEventListener("pointercancel", () => (sp.drag = null));
 })();
 
 async function unshare() {
-  const mine = loadMine();
-  for (const m of mine) { try { await fetch("/api/seals", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(m) }); } catch {} }
+  for (const m of loadMine()) { try { await fetch("/api/seals", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(m) }); } catch {} }
   saveMine([]);
   sp.mine = null;
   $("lead").textContent = T[lang].sp.removed;
+}
+
+function openConsent() {
+  const t = T[lang];
+  $("conTitle").textContent = t.sp.conTitle;
+  $("conBody").innerHTML = t.sp.conBody.map((x) => `<p>${x}</p>`).join("");
+  $("conYes").textContent = t.sp.conYes; $("conNo").textContent = t.sp.conNo;
+  $("con").hidden = false; $("conYes").focus();
 }
 
 // ------------------------------------------------------------------ keep your seal: a still image, drawn on this device
@@ -1205,8 +1097,11 @@ function paint() {
   $("lang").textContent = t.lang;
   $("howBtn").textContent = t.how;
   $("stage").dataset.phase = ph;
-  $("play").hidden = ph !== "space";
-  $("save").hidden = ph !== "made" && ph !== "space";
+  $("play").hidden = ph !== "chase";
+  $("unshare").hidden = ph !== "space";
+  $("go").hidden = ph === "space";
+  $("unshare").textContent = t.sp.unshare;
+  $("save").hidden = ph !== "made" && ph !== "chase" && ph !== "space";
   $("save").textContent = t.save;
   if (ph === "idle") {
     $("lead").textContent = t.lead0; $("stat").textContent = ""; $("go").textContent = t.start;
@@ -1218,13 +1113,15 @@ function paint() {
   } else if (ph === "made") {
     const { seqs, print, sig } = state;
     $("lead").textContent = seqs.some((q) => q.k >= 0) ? t.leadMade : t.leadExact;
-    $("go").textContent = t.sp.enter;
-    $("go").disabled = !sp.shared;
+    $("go").textContent = t.chase;
     drawBranch(seqs, N - 1);
     drawPrint("print", print, 1, 1, sig);
+  } else if (ph === "space") {
+    $("go").textContent = t.sp.again;
+    $("lead").textContent = sp.err && !sp.others.length ? t.sp.offline : sp.others.length ? t.sp.lead : t.sp.alone;
   } else {
-    $("go").textContent = t.sp.unshare;
-    if (sp.P) updateSpace();
+    $("go").textContent = t.reset;
+    paintPlay();
   }
   reticle();
 }
@@ -1232,13 +1129,13 @@ function paint() {
 $("go").addEventListener("click", () => {
   const ph = state.phase;
   if (ph === "idle") { if (sp.consent) start(); else openConsent(); }
-  else if (ph === "made") enterSpace();
-  else if (ph === "space") unshare();
+  else if (ph === "space") { state.phase = "chase"; paint(); compute(); }
+  else if (ph === "made") chase();
+  else if (ph === "chase") { DIALS.forEach((k) => (dis[k] = 0)); compute(); reticle(); }
 });
 // dials: drag up/right to turn up, down/left to turn down; arrow keys and the wheel work too
 DIALS.forEach((k) => {
   const el = $(`dial-${k}`);
-  if (!el) return;
   let drag = null;
   const set = (v) => { const nv = Math.max(0, Math.min(100, Math.round(v))); if (nv !== dis[k]) { dis[k] = nv; schedule(); } };
   el.addEventListener("pointerup", () => { dis.moves = (dis.moves || 0) + 1; });
@@ -1255,11 +1152,15 @@ DIALS.forEach((k) => {
 });
 $("howBtn").addEventListener("click", openSheet);
 $("save").addEventListener("click", saveSeal);
+$("escSpace").addEventListener("click", enterSpace);
+$("unshare").addEventListener("click", unshare);
+$("conYes").addEventListener("click", () => { sp.consent = true; $("con").hidden = true; start(); });
+$("conNo").addEventListener("click", () => { $("con").hidden = true; $("lead").textContent = T[lang].sp.declined; });
 $("escClose").addEventListener("click", () => { $("esc").hidden = true; });
 $("esc").addEventListener("click", (e) => { if (e.target.id === "esc") $("esc").hidden = true; });
 $("howClose").addEventListener("click", () => { $("how").hidden = true; });
 $("how").addEventListener("click", (e) => { if (e.target.id === "how") $("how").hidden = true; });
-addEventListener("keydown", (e) => { if (e.key === "Escape") { $("how").hidden = true; $("esc").hidden = true; } });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { $("how").hidden = true; $("esc").hidden = true; $("con").hidden = true; } });
 $("lang").addEventListener("click", () => {
   lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem("ulp.lang", lang); } catch {}
   paint();

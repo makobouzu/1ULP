@@ -180,3 +180,7 @@ footer{justify-content:flex-end}
 .stage[data-phase=space] .chart{display:none}
 #conBody{display:grid;gap:10px}
 #conBody p{font-size:14px;line-height:1.7}
+.stage[data-phase=space] .play{display:none}
+#con .card{text-align:center}
+#con .escb{justify-content:center}
+#conBody p{white-space:pre-line}
