@@ -6,7 +6,7 @@ Twelve chaotic sequences start from the same value. Where this device's built-in
 
 In the second part the visitor disguises the seal to pass as a fictional device B (switching how each function is computed, hiding GPU/audio quirks, coarsening the clock, adding last-bit noise) while an on-device tracker keeps trying to recognise them.
 
-- Next.js (App Router). The work is plain DOM + canvas in `src/lib/ulp2.ts` (markup `src/components/markup2.ts`), served at `/`. The earlier sketch (`src/lib/ulp.ts`) stays at `/v1`. Styles in `src/app/globals.css`.
+- Next.js (App Router). The main piece is plain DOM + canvas in `src/lib/ulp3.ts` (markup `src/components/markup3.ts`), served at `/`. Kept for reference: the single-visitor version without the map (`src/lib/ulp2.ts`) at `/solo`, and the earlier sketch (`src/lib/ulp.ts`) at `/v1`. `/shared` and `/v2` redirect to `/`. Styles in `src/app/globals.css`.
 - English by default, Japanese toggle. Fonts: IBM Plex Sans / Mono, self-hosted via `next/font`.
 - No API, no database, no analytics: nothing is stored or sent. Security headers (CSP etc.) in `next.config.ts`.
 - `EMBED_ALLOWED_ORIGINS` (optional): extra origins allowed to embed the site in an iframe; mako-bouzu.com is always allowed.
@@ -20,7 +20,7 @@ yarn dev
 
 Deployed on Vercel (project `1ulp-jp`, framework preset Next.js) → https://1ulp-jp.vercel.app
 
-## Shared version (`/shared`)
+## Shared map (main, `/`)
 
 Visitors who agree to share put their seal in a 3D space with everyone else's; seals that round alike sit close together, and escaping means dragging your seal into a crowd. Only the 21 numbers that shape a seal and its ID are stored (no name, IP, location or time of day; the order field is rounded to the day). Visitors can remove their own seal ("Stop sharing"); the delete key stays on their device.
 

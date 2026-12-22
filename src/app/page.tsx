@@ -1,5 +1,5 @@
-import Ulp2 from "@/components/Ulp2";
+import Ulp3 from "@/components/Ulp3";
 
 export default function Page() {
-  return <Ulp2 />;
+  return <Ulp3 />;
 }

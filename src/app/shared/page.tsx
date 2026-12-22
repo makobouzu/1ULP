@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Ulp3 from "@/components/Ulp3";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "1 ULP (shared)", alternates: { canonical: "/shared" } };
-
+// the shared version is now the main piece at /
 export default function Page() {
-  return <Ulp3 />;
+  permanentRedirect("/");
 }
