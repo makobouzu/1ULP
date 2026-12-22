@@ -39,7 +39,7 @@ export async function GET() {
   try {
     const rows = await listDesc(COL, "at", MAX_LIST);
     const seals = rows.map(clean).filter(Boolean);
-    return json({ seals }, 200, { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" });
+    return json({ seals }, 200, { "Cache-Control": "public, s-maxage=3, stale-while-revalidate=10" });
   } catch (e) {
     console.error("seals list", e);
     return json({ error: "failed" }, 500);

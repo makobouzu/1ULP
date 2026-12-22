@@ -187,3 +187,12 @@ footer{justify-content:flex-end}
 header nav .lnk{white-space:nowrap}
 @media (max-width:519px){header nav .lnk{padding:8px 6px;font-size:13px}}
 #con .escb{flex-direction:column-reverse;align-items:stretch;max-width:280px;margin:0 auto;width:100%}
+/* the map: easy to find, and zoomable */
+.mapchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin:6px 6px 6px 0;padding:0 12px;border:1px solid var(--ink);background:rgba(236,235,230,.08);font-family:var(--font-mono),monospace;font-size:12px;letter-spacing:.08em;white-space:nowrap}
+.mapchip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 6px var(--red)}
+.zoom{display:none;position:absolute;right:4px;bottom:4px;flex-direction:column;gap:4px}
+.stage[data-phase=space] .zoom{display:flex}
+.zoom button{width:40px;height:40px;border:1px solid var(--line);background:rgba(13,17,23,.8);font-size:20px;line-height:1}
+header h1{white-space:nowrap}
+/* the map takes the whole stage, on PC too */
+@media (min-width:820px){.stage[data-phase=space]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.stage[data-phase=space] .read{align-content:start}}

@@ -302,7 +302,7 @@ const rng = (s) => () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(
 
 
 // ------------------------------------------------------------------ the print: an orientation field (cores and deltas) traced as evenly spaced ridges
-function makePrint(sig, seqs) { // sig: {h1, h2} · seqs: [{k, dir}] one per function
+function makePrint(sig, seqs, coarse = 1) { // sig: {h1, h2} · seqs: [{k, dir}] one per function · coarse > 1: fewer, wider ridges for small pictures
   const R = rng(sig.h1);
   const cls = sig.h2 % 3; // 0 arch · 1 loop · 2 whorl
   const side = R() < 0.5 ? -1 : 1;
@@ -328,7 +328,7 @@ function makePrint(sig, seqs) { // sig: {h1, h2} · seqs: [{k, dir}] one per fun
   };
   // fingertip: an oval, a little flatter at the bottom
   const inside = (x, y) => { const dx = (x - 0.5) / 0.39, dy = (y - 0.52) / (y < 0.52 ? 0.47 : 0.42); return dx * dx + dy * dy < 1; };
-  const dsep = 0.0145, dtest = dsep * 0.62, step = dtest * 0.45;
+  const dsep = 0.0145 * coarse, dtest = dsep * 0.62, step = dtest * 0.45;
   const G = Math.ceil(1 / dtest), grid = new Map();
   const cell = (x, y) => Math.floor(x / dtest) + Math.floor(y / dtest) * G;
   const near = (x, y, d, own, ownFrom) => {
@@ -582,7 +582,7 @@ const fit = (cv) => { const r = cv.getBoundingClientRect(), d = Math.min(2, devi
 
 // notes: [{i, text}] drawn as patent-style leader lines from the print to numbered labels
 function drawPrint(id, ...rest) { const { g, w, h } = fit($(id)); if (w && h) drawPrintOn(g, w, h, ...rest); }
-function drawPrintOn(g, w, h, print, shown, ring, sig, colour = "--seal", notes = null, fig = "") {
+function drawPrintOn(g, w, h, print, shown, ring, sig, colour = "--seal", notes = null, fig = "", thick = 1) {
   if (notes && w < 320) notes = null; // too narrow for leader lines
   const S = Math.min(h, w - (notes && notes.length ? 112 : 0)) * (notes ? 0.86 : 0.96), ox = (w - S) / 2, oy = (h - S) / 2;
   const ink = css(colour);
@@ -590,7 +590,7 @@ function drawPrintOn(g, w, h, print, shown, ring, sig, colour = "--seal", notes 
   const cx = ox + S / 2, cy = oy + S / 2, rad = S * 0.45;
   const inner = S * 0.72, ix = cx - inner / 2, iy = cy - inner / 2;
   g.strokeStyle = ink; g.fillStyle = ink; g.lineCap = "round"; g.lineJoin = "round";
-  g.lineWidth = Math.max(0.9, inner / 300);
+  g.lineWidth = Math.max(0.9, inner / 300) * thick;
   // ridges glow faintly, like a print lit from behind glass
   g.shadowColor = ink; g.shadowBlur = Math.max(2, S * 0.012);
   const n = Math.floor(print.lines.length * shown);
@@ -898,7 +898,7 @@ function vecOf(seqs, mem, clockBlur = 0) {
   return v.map((x) => Math.round(x * 1e4) / 1e4);
 }
 const seqsOfV = (v) => v.slice(0, 20).map((x, i) => ({ name: String(i), k: x >= 0.9999 ? -1 : Math.round(x * N), dir: 1, gap: 0 }));
-const printOfV = (v, h1, h2, code) => { const sig = { h1, h2, code }; return { sig, print: makePrint(sig, seqsOfV(v)) }; };
+const printOfV = (v, h1, h2, code, coarse = 1) => { const sig = { h1, h2, code }; return { sig, print: makePrint(sig, seqsOfV(v), coarse) }; };
 
 const sp = { consent: false, shared: false, mine: null, me: null, esc: null, others: [], err: "", yaw: 0.6, pitch: 0.55, dist: 3.9, drag: null, sel: -1, raf: 0, last: 0, field: null };
 const loadMine = () => { try { return JSON.parse(localStorage.getItem("ulp.mine") || "[]"); } catch { return []; } };
@@ -918,7 +918,11 @@ async function fetchOthers() {
     const r = await fetch("/api/seals", { cache: "no-store" });
     if (!r.ok) throw new Error(String(r.status));
     const mineIds = new Set(loadMine().map((m) => m.id));
-    sp.others = ((await r.json()).seals || []).filter((s) => !mineIds.has(s.id) && Array.isArray(s.v) && s.v.length === DIMV);
+    const old = new Map(sp.others.map((o) => [o.id, o]));
+    const first = !sp.others.length && !sp.loaded;
+    sp.others = ((await r.json()).seals || []).filter((s) => !mineIds.has(s.id) && Array.isArray(s.v) && s.v.length === DIMV).map((s) => old.get(s.id) || Object.assign(s, { born: first ? 0 : performance.now() }));
+    sp.loaded = true;
+    return sp.others.length !== old.size || sp.others.some((o) => !old.has(o.id));
   } catch (e) { sp.err = sp.err || String(e.message || e); sp.others = []; }
 }
 
@@ -945,9 +949,10 @@ function layout() {
   const place = (v) => { const p = proj(v); const cl = (x) => Math.max(-1.15, Math.min(1.15, x)); return { x: cl((p[0] / sc[0]) * 0.95), z: cl((p[1] / sc[1]) * 0.95), y: 0.12 + 0.22 * Math.max(-1, Math.min(1, p[2] / sc[2])) + 0.22 }; };
   // identical seals would sit on one spot: spread each a little, by its ID, so every card can be seen
   const jit = (id, k) => (((fnv(`${id}:${k}`, 2166136261) >>> 0) % 1000) / 1000 - 0.5) * 0.3;
-  sp.others.forEach((o) => { const q = place(o.v); q.x = Math.max(-1.15, Math.min(1.15, q.x + jit(o.id, 0))); q.z = Math.max(-1.15, Math.min(1.15, q.z + jit(o.id, 1))); o.p = q; });
-  sp.meP = sp.me ? place(sp.me.v) : null;
-  sp.escP = sp.esc ? place(sp.esc) : null;
+  sp.others.forEach((o) => { const q = place(o.v); q.x = Math.max(-1.15, Math.min(1.15, q.x + jit(o.id, 0))); q.z = Math.max(-1.15, Math.min(1.15, q.z + jit(o.id, 1))); o.t = q; if (!o.p) o.p = { ...q, y: 0 }; });
+  const glide = (cur, q) => (cur ? Object.assign(cur, { t: q }) : { ...q, t: q });
+  sp.meP = sp.me ? glide(sp.meP, place(sp.me.v)) : null;
+  sp.escP = sp.esc ? glide(sp.escP, place(sp.esc)) : null;
   // where many seals sit close together, the ground rises
   const G = 36, F = [];
   for (let gz = 0; gz < G; gz++) { const row = []; for (let gx = 0; gx < G; gx++) { const x = -1.2 + (2.4 * gx) / (G - 1), z = -1.2 + (2.4 * gz) / (G - 1); let d = 0; sp.others.forEach((o) => { const dx = x - o.p.x, dz = z - o.p.z; d += Math.exp(-(dx * dx + dz * dz) / 0.02); }); row.push(d); } F.push(row); }
@@ -978,7 +983,10 @@ function sealImage(key, make, colour) {
   if ((sp.budget = (sp.budget || 0) - 1) < 0) return null; // a few new ones per frame, so the room opens at once
   const c = document.createElement("canvas"); c.width = c.height = IMG;
   const { print, sig } = make();
-  drawPrintOn(c.getContext("2d"), IMG, IMG, print, 1, 1, sig, colour);
+  const g = c.getContext("2d");
+  drawPrintOn(g, IMG, IMG, print, 1, 0, sig, colour, null, "", 2.4);
+  // a plain ring instead of the lettered one: at this size only the outline reads
+  g.strokeStyle = css(colour); g.lineWidth = 3; g.beginPath(); g.arc(IMG / 2, IMG / 2, IMG * 0.45, 0, Math.PI * 2); g.stroke();
   sp.imgs.set(key, c);
   return c;
 }
@@ -1007,6 +1015,8 @@ function drawSpace(now) {
   if (!sp.drag) sp.yaw += (now - (sp.last || now)) * 0.00004;
   sp.last = now;
   sp.budget = 4;
+  const step = (o) => { if (!o || !o.t) return; o.x += (o.t.x - o.x) * 0.06; o.z += (o.t.z - o.z) * 0.06; o.y += (o.t.y - o.y) * 0.06; };
+  sp.others.forEach((o) => step(o.p ? Object.assign(o.p, { t: o.t }) : null)); step(sp.meP); step(sp.escP);
   const pr = cam(w, h), ink = css("--ink"), mute = css("--mute"), red = css("--red"), t = T[lang];
   g.clearRect(0, 0, w, h);
   g.lineWidth = 0.6; g.strokeStyle = "rgba(236,235,230,0.14)";
@@ -1030,19 +1040,25 @@ function drawSpace(now) {
   sp.others.map((o, i) => [pr(o.p.x, o.p.y, o.p.z)[2], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => {
     const o = sp.others[i], sel = i === sp.sel, top = pin(g, pr, o.p, sel ? 3.2 : 2.2, sel ? ink : "rgba(236,235,230,0.7)");
     const zc = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z)[2];
+    const age = o.born ? now - o.born : 1e9;
+    if (age < 5000) { // a seal that has just been shared: a widening ring
+      const k = (age % 1250) / 1250, b = pr(o.p.x, groundAt(o.p.x, o.p.z), o.p.z);
+      g.strokeStyle = ink; g.globalAlpha = (1 - k) * 0.9; g.lineWidth = 1.2;
+      g.beginPath(); g.ellipse(b[0], b[1], 6 + 30 * k, (6 + 30 * k) * 0.4, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+    }
     g.globalAlpha = sel ? 1 : 0.85;
-    card(g, top, zc, sealImage(o.id, () => (o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code)), "--target"), o.code, sel ? ink : mute, h, sel);
+    card(g, top, zc, sealImage(o.id, () => printOfV(o.v, o.h1, o.h2, o.code, 2.6), "--target"), o.code, sel ? ink : mute, h, sel);
     g.globalAlpha = 1;
   });
   // you: where your own seal sits, and where your disguised seal went when you got away
   g.font = `400 10px ${MONO}`;
   if (!sp.meP) { sp.raf = requestAnimationFrame(drawSpace); return drawSel(g, w, mute); }
   const a = pin(g, pr, sp.meP, 4, red);
-  card(g, a, pr(sp.meP.x, sp.meP.y + groundAt(sp.meP.x, sp.meP.z), sp.meP.z)[2] * 0.8, sealImage("__me", () => ({ print: state.print, sig: state.sig }), "--red"), `${t.sp.me} · ${state.sig.code}`, red, h, true);
+  card(g, a, pr(sp.meP.x, sp.meP.y + groundAt(sp.meP.x, sp.meP.z), sp.meP.z)[2] * 0.8, sealImage("__me", () => ({ print: makePrint(state.sig, state.seqs, 2.6), sig: state.sig }), "--red"), `${t.sp.me} · ${state.sig.code}`, red, h, true);
   if (sp.escP) {
     const b = pin(g, pr, sp.escP, 4, ink);
     g.setLineDash([3, 4]); g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
-    card(g, b, pr(sp.escP.x, sp.escP.y + groundAt(sp.escP.x, sp.escP.z), sp.escP.z)[2] * 0.8, sealImage("__esc", () => ({ print: dis.now.print, sig: dis.now.sig }), "--seal"), `${t.sp.escaped} · ${dis.now.sig.code}`, ink, h, true);
+    card(g, b, pr(sp.escP.x, sp.escP.y + groundAt(sp.escP.x, sp.escP.z), sp.escP.z)[2] * 0.8, sealImage("__esc", () => ({ print: makePrint(dis.now.sig, dis.now.seqs, 2.6), sig: dis.now.sig }), "--seal"), `${t.sp.escaped} · ${dis.now.sig.code}`, ink, h, true);
   }
   drawSel(g, w, mute);
   sp.raf = requestAnimationFrame(drawSpace);
@@ -1070,22 +1086,49 @@ async function enterSpace() {
   layout();
   paint();
   if (!sp.raf) sp.raf = requestAnimationFrame(drawSpace);
+  // new seals appear as they are shared: ask again every few seconds while the map is open
+  clearInterval(sp.poll);
+  sp.poll = setInterval(async () => {
+    if (state.phase !== "space") { clearInterval(sp.poll); return; }
+    if (document.hidden) return;
+    if (await fetchOthers()) { layout(); paint(); }
+  }, 6000);
 }
 
-// drag to turn the room; tap a seal to look at it
+// nearer or further: from the whole room down to a handful of seals
+const zoomTo = (d) => { sp.dist = Math.max(1.2, Math.min(6, d)); };
+
+// drag to turn the room; pinch, scroll or the buttons to zoom; tap a seal to look at it
 (function spaceInput() {
   const cv = $("space");
   const pick = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; };
-  cv.addEventListener("pointerdown", (e) => { if (state.phase !== "space") return; const [sx, sy] = pick(e); sp.drag = { x: sx, y: sy, yaw: sp.yaw, pitch: sp.pitch, moved: false }; cv.setPointerCapture(e.pointerId); e.preventDefault(); });
-  cv.addEventListener("pointermove", (e) => { const D = sp.drag; if (!D) return; const [sx, sy] = pick(e); if (Math.hypot(sx - D.x, sy - D.y) > 4) D.moved = true; sp.yaw = D.yaw - (sx - D.x) * 0.008; sp.pitch = Math.max(0.2, Math.min(1.2, D.pitch + (sy - D.y) * 0.005)); });
+  const touches = new Map();
+  cv.addEventListener("pointerdown", (e) => {
+    if (state.phase !== "space") return;
+    const [sx, sy] = pick(e); touches.set(e.pointerId, [sx, sy]);
+    if (touches.size === 2) { const [a, b] = [...touches.values()]; sp.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), dist: sp.dist }; sp.drag = null; }
+    else sp.drag = { x: sx, y: sy, yaw: sp.yaw, pitch: sp.pitch, moved: false };
+    cv.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  cv.addEventListener("pointermove", (e) => {
+    const [sx, sy] = pick(e);
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, [sx, sy]);
+    if (sp.pinch && touches.size === 2) { const [a, b] = [...touches.values()]; zoomTo(sp.pinch.dist * (sp.pinch.d / Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])))); return; }
+    const D = sp.drag; if (!D) return; if (Math.hypot(sx - D.x, sy - D.y) > 4) D.moved = true; sp.yaw = D.yaw - (sx - D.x) * 0.008; sp.pitch = Math.max(0.2, Math.min(1.2, D.pitch + (sy - D.y) * 0.005));
+  });
+  cv.addEventListener("wheel", (e) => { if (state.phase !== "space") return; e.preventDefault(); zoomTo(sp.dist * Math.exp(e.deltaY * 0.0015)); }, { passive: false });
   cv.addEventListener("pointerup", (e) => {
+    touches.delete(e.pointerId);
+    if (sp.pinch) { if (touches.size < 2) sp.pinch = null; sp.drag = null; return; }
     const D = sp.drag; sp.drag = null; if (!D || D.moved) return;
     const [sx, sy, w, h] = pick(e), pr = cam(w, h);
     let best = -1, bd = 24;
     sp.others.forEach((o, i) => { const p = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z); const s = cardSize(p[2], h); const d = Math.min(Math.hypot(p[0] - sx, p[1] - sy), Math.hypot(p[0] - sx, p[1] - s / 2 - 6 - sy)); if (d < bd) { bd = d; best = i; } });
     sp.sel = best === sp.sel ? -1 : best;
   });
-  cv.addEventListener("pointercancel", () => (sp.drag = null));
+  cv.addEventListener("pointercancel", (e) => { touches.delete(e.pointerId); sp.drag = null; sp.pinch = null; });
+  $("zin").addEventListener("click", () => zoomTo(sp.dist / 1.3));
+  $("zout").addEventListener("click", () => zoomTo(sp.dist * 1.3));
 })();
 
 function leaveSpace() {
@@ -1149,6 +1192,8 @@ function paint() {
   $("unshare").hidden = ph !== "space" || !sp.mine;
   $("mapBtn").textContent = t.sp.map;
   $("mapBtn").hidden = ph === "space";
+  $("mapGo").hidden = ph !== "idle" && ph !== "made";
+  $("mapGo").textContent = t.sp.see;
   $("unshare").textContent = t.sp.unshare;
   $("save").hidden = !state.seqs || (ph !== "made" && ph !== "chase" && ph !== "space");
   $("save").textContent = t.save;
@@ -1203,6 +1248,7 @@ $("howBtn").addEventListener("click", openSheet);
 $("save").addEventListener("click", saveSeal);
 $("escSpace").addEventListener("click", enterSpace);
 $("mapBtn").addEventListener("click", enterSpace);
+$("mapGo").addEventListener("click", enterSpace);
 $("unshare").addEventListener("click", unshare);
 $("conYes").addEventListener("click", () => { sp.consent = true; sp.asked = true; $("con").hidden = true; start(); });
 $("conNo").addEventListener("click", () => { sp.consent = false; sp.asked = true; $("con").hidden = true; start(); });
