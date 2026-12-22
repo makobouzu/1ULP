@@ -1085,11 +1085,10 @@ function drawSpace(now) {
     const a = pr(...S), b = pr(...E); if (a[2] <= 0 || b[2] <= 0) return;
     g.strokeStyle = "rgba(236,235,230,0.75)"; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
     const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-    g.beginPath(); g.moveTo(b[0] - ux * 7 - uy * 4, b[1] - uy * 7 + ux * 4); g.lineTo(b[0], b[1]); g.lineTo(b[0] - ux * 7 + uy * 4, b[1] - uy * 7 - ux * 4); g.stroke();
     const txt = t.sp.ax[i], half = g.measureText(txt).width / 2 + 4;
     // floor axes: the name beside the middle of the line, pushed away from the floor; speed: above its arrow
     let lx, ly;
-    if (i === 2) { lx = b[0]; ly = b[1] - 12; }
+    if (i === 2) { lx = b[0]; ly = b[1] - 10; }
     else { const c = pr(0, 0, 0), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; let nx = -uy, ny = ux; if (nx * (mx - c[0]) + ny * (my - c[1]) < 0) { nx = -nx; ny = -ny; } lx = mx + nx * 14; ly = my + ny * 14; }
     lx = Math.max(half, Math.min(w - half, lx)); ly = Math.max(8, Math.min(h - 8, ly));
     g.fillStyle = "rgba(13,17,23,0.85)"; g.fillRect(lx - half + 1, ly - 8, 2 * half - 2, 16);
