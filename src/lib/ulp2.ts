@@ -46,7 +46,7 @@ const T = {
     chase: "Escape the tracker",
     esc: {
       title: "ESCAPED",
-      before: "a moment ago", after: "now", v1: "1 · you", v0: "0 · not you",
+      score: "How much like you", verdict: "Verdict", v1: "1 · you", v0: "0 · not you",
       time: (m, n) => `${m} · ${n} turns of the dials`,
       body: [
         "You swapped the maths, shook the answers,\nblurred the timing and hid the machine,\nand slipped in among countless other devices.",
@@ -111,7 +111,7 @@ const T = {
     chase: "追跡から逃げる",
     esc: {
       title: "ESCAPED",
-      before: "さっき", after: "いま", v1: "1 あなた", v0: "0 あなたではない",
+      score: "あなたらしさ", verdict: "判定", v1: "1 あなた", v0: "0 あなたではない",
       time: (m, n) => `${m} · ダイアル操作 ${n}回`,
       body: [
         "計算を置きかえ、答えをゆらし、\n速さと機械のくせを隠して、\nあなたは無数の端末の中に紛れこみました。",
@@ -834,8 +834,14 @@ function showEscape() {
   const t = T[lang], sec = Math.round((performance.now() - dis.t0) / 1000);
   $("escTitle").textContent = t.esc.title;
   $("escTime").textContent = t.esc.time(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`, dis.moves);
-  $("escVals").innerHTML = `<li><span>${t.esc.before}</span><b class="mono">${fmt(0.5 + ULP_UP)}</b><em>${t.esc.v1}</em></li><li><span>${t.esc.after}</span><b class="mono">${fmt(0.5 - ULP_DOWN)}</b><em>${t.esc.v0}</em></li>`;
-  $("escBody").innerHTML = t.esc.body.map((x) => `<p>${x}</p>`).join("");
+  $("escVals").hidden = true;
+  // the last step, drawn: one ULP down, and the verdict flips
+  const step = `<div class="escstep"><div class="eh"><span>${t.esc.score}</span><span>${t.esc.verdict}</span></div>` +
+    `<div class="er you"><b class="mono">${fmt(0.5 + ULP_UP)}</b><em>${t.esc.v1}</em></div>` +
+    `<div class="ed mono">↓ 1 ULP</div>` +
+    `<div class="er"><b class="mono">${fmt(0.5 - ULP_DOWN)}</b><em>${t.esc.v0}</em></div></div>`;
+  const [p1, ...rest] = t.esc.body;
+  $("escBody").innerHTML = `<p>${p1}</p>` + step + rest.map((x) => `<p>${x}</p>`).join("");
   $("escClose").textContent = t.close;
   $("esc").hidden = false;
 }
