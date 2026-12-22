@@ -74,7 +74,7 @@ const T = {
       leadPrivate: "Your seal is not shared;\nit is shown only on this screen.",
       alone: "No one else has shared a seal yet.\nRed is your seal; white is where you escaped to.",
       offline: "The shared seals are not available right now.",
-      me: "YOU", escaped: "ESCAPED",
+      me: "YOU", escaped: "ESCAPED", earlier: "YOU (earlier)",
     },
     tracker: "Tracker", locked: "locked on you", lost: "lost you",
     about: "1 ULP",
@@ -154,7 +154,7 @@ const T = {
       leadPrivate: "あなたの印は共有していないので、\nこの画面にだけ表示しています。",
       alone: "まだ、ほかに共有された印はありません。\n赤があなたの印、白が逃げた先です。",
       offline: "共有された印に、いまはつながりません。",
-      me: "YOU", escaped: "ESCAPED",
+      me: "YOU", escaped: "ESCAPED", earlier: "前回のYOU",
     },
     tracker: "追跡者", locked: "あなたを捕捉中", lost: "見失った",
     about: "1 ULP",
@@ -924,7 +924,8 @@ async function fetchOthers() {
     const old = new Map(sp.others.map((o) => [o.id, o]));
     const first = !sp.others.length && !sp.loaded;
     const myKey = state.sig ? `${state.sig.h1 >>> 0}:${state.sig.h2 >>> 0}` : "";
-    sp.others = ((await r.json()).seals || []).filter((s) => !mineIds.has(s.id) && `${s.h1}:${s.h2}` !== myKey && Array.isArray(s.v) && s.v.length === DIMV).map((s) => old.get(s.id) || Object.assign(s, { born: first ? 0 : performance.now() }));
+    // seals you shared earlier stay on the map (marked as yours); only the one this device makes right now is drawn as YOU
+    sp.others = ((await r.json()).seals || []).filter((s) => `${s.h1}:${s.h2}` !== myKey && Array.isArray(s.v) && s.v.length === DIMV).map((s) => Object.assign(s, { mine: mineIds.has(s.id) })).map((s) => old.get(s.id) || Object.assign(s, { born: first ? 0 : performance.now() }));
     sp.loaded = true;
     return sp.others.length !== old.size || sp.others.some((o) => !old.has(o.id));
   } catch (e) { sp.err = sp.err || String(e.message || e); sp.others = []; }
@@ -1042,7 +1043,7 @@ function drawSpace(now) {
   }
   g.font = `400 9px ${MONO}`; g.textBaseline = "middle"; g.textAlign = "left";
   sp.others.map((o, i) => [pr(o.p.x, o.p.y, o.p.z)[2], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => {
-    const o = sp.others[i], sel = i === sp.sel, top = pin(g, pr, o.p, sel ? 3.2 : 2.2, sel ? ink : "rgba(236,235,230,0.7)");
+    const o = sp.others[i], sel = i === sp.sel, top = pin(g, pr, o.p, sel ? 3.2 : 2.2, o.mine ? red : sel ? ink : "rgba(236,235,230,0.7)");
     const zc = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z)[2];
     const age = o.born ? now - o.born : 1e9;
     if (age < 5000) { // a seal that has just been shared: a widening ring
@@ -1051,7 +1052,7 @@ function drawSpace(now) {
       g.beginPath(); g.ellipse(b[0], b[1], 6 + 30 * k, (6 + 30 * k) * 0.4, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
     }
     g.globalAlpha = sel ? 1 : 0.85;
-    card(g, top, zc, sealImage(o.id, () => printOfV(o.v, o.h1, o.h2, o.code, 2.6), "--target"), o.code, sel ? ink : mute, h, sel);
+    card(g, top, zc, sealImage(o.id, () => printOfV(o.v, o.h1, o.h2, o.code, 2.6), o.mine ? "--red" : "--target"), o.mine ? `${t.sp.earlier} · ${o.code}` : o.code, o.mine ? red : sel ? ink : mute, h, sel || o.mine);
     g.globalAlpha = 1;
   });
   // you: where your own seal sits, and where your disguised seal went when you got away
