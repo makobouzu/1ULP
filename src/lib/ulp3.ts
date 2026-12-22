@@ -82,7 +82,7 @@ const T = {
     read: { sure: "\u201cThat is definitely you.\u201d", likely: "\u201cAlmost certainly you.\u201d", doubt: "\u201cStill, I suspect it is you.\u201d", edge: "\u201cI'm not sure any more\u2026\u201d One more step and it loses you.", no: "\u201cThis is not you.\u201d" },
     sp: {
       conTitle: "Notice",
-      conBody: ["What is saved is only the numbers that shape your seal and its ID.\nNo name, IP address, location or time of day."],
+      conBody: ["We save the numbers that shape your seal, and its ID.\nNo name, IP address, location or time of day."],
       conYes: "Share and begin", conNo: "Begin without sharing", map: "Map", back: "Back",
       declined: "Only visitors who agree to share can take part.\nThe single-visitor version is at the top page.",
       see: "See everyone's seals", again: "Back to the escape", unshare: "Stop sharing", removed: "Your seal has been removed.",
@@ -162,7 +162,7 @@ const T = {
     read: { sure: "「間違いなく、あなたです。」", likely: "「ほぼ、あなただと思います。」", doubt: "「まだ、あなただと疑っています。」", edge: "「……分からなくなってきました。」あと一歩で見失います。", no: "「これは、あなたではありません。」" },
     sp: {
       conTitle: "注意事項",
-      conBody: ["保存するのは、印の形を決める数値と、\n印のIDだけです。\n名前・IPアドレス・位置・日時は保存しません。"],
+      conBody: ["印の形を決める数値とIDを保存します。\n名前・IPアドレス・位置・日時は保存しません。"],
       conYes: "共有してはじめる", conNo: "共有せずにはじめる", map: "マップ", back: "戻る",
       declined: "共有に同意した方だけが参加できます。\nひとりで遊べる版はトップページにあります。",
       see: "みんなの印を見る", again: "逃走に戻る", unshare: "共有をやめる", removed: "あなたの印を削除しました。",

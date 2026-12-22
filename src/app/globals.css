@@ -55,7 +55,7 @@ footer .btns button{white-space:nowrap}
 body{background:radial-gradient(ellipse 90% 80% at 50% 40%,#1a222c 0%,#121820 60%,#0d1117 100%) fixed,#121820}
 body::before{opacity:.28}
 body::after{display:none}
-header h1{font-family:var(--font-display),var(--font-sans),sans-serif;font-weight:800;font-size:28px;line-height:32px;letter-spacing:.02em;font-variant-numeric:proportional-nums;font-feature-settings:"pnum" 1}
+header h1{font-family:var(--font-display),var(--font-sans),sans-serif;font-weight:800;font-size:28px;line-height:32px;letter-spacing:.05em;font-variant-numeric:proportional-nums;font-feature-settings:"pnum" 1}
 header h1 small{font-family:var(--font-mono),monospace;font-weight:400;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);vertical-align:top}
 .go{background:var(--ink);color:#11161d;font-weight:600}
 .ghost{--panel:rgba(13,17,23,.7)}
@@ -153,7 +153,7 @@ footer{justify-content:flex-end}
 .sheet .card.cut::before{display:none}
 /* v2: the verdict as a threshold */
 .tscore{margin:0;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.tscore b{font-size:18px;line-height:24px;font-weight:500;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tscore b{font-size:18px;line-height:24px;font-weight:500;letter-spacing:.05em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .track[data-status=you] .tscore b{color:var(--red)}
 .track:has(.tscore) .thow{color:var(--ink);font-size:13px}
 .bar.th{position:relative;overflow:visible}
@@ -202,4 +202,4 @@ header h1{white-space:nowrap}
 .selclose[hidden]{display:none}
 .app:has(.stage[data-phase=space]) footer{justify-content:center}
 .app.selopen #lead,.app.selopen footer{visibility:hidden}
-header h1 .one{margin-left:-.05em;margin-right:.2em}
+header h1 .one{margin-left:-.05em;margin-right:.12em}
