@@ -936,7 +936,9 @@ function layout() {
   const proj = (v) => comps.map((q) => v.reduce((a, x, i) => a + (x - mean[i]) * q[i], 0));
   const P = all.map(proj), sc = [0, 1, 2].map((c) => Math.max(1e-6, ...P.map((p) => Math.abs(p[c]))));
   const place = (v) => { const p = proj(v); const cl = (x) => Math.max(-1.15, Math.min(1.15, x)); return { x: cl((p[0] / sc[0]) * 0.95), z: cl((p[1] / sc[1]) * 0.95), y: 0.12 + 0.22 * Math.max(-1, Math.min(1, p[2] / sc[2])) + 0.22 }; };
-  sp.others.forEach((o) => (o.p = place(o.v)));
+  // identical seals would sit on one spot: spread each a little, by its ID, so every card can be seen
+  const jit = (id, k) => (((fnv(`${id}:${k}`, 2166136261) >>> 0) % 1000) / 1000 - 0.5) * 0.3;
+  sp.others.forEach((o) => { const q = place(o.v); q.x = Math.max(-1.15, Math.min(1.15, q.x + jit(o.id, 0))); q.z = Math.max(-1.15, Math.min(1.15, q.z + jit(o.id, 1))); o.p = q; });
   sp.meP = place(sp.me.v);
   sp.escP = sp.esc ? place(sp.esc) : null;
   // where many seals sit close together, the ground rises
@@ -961,6 +963,27 @@ function cam(w, h) {
   return (x, y, z) => { const d = [x - C[0], y - C[1], z - C[2]]; const zc = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; return [w / 2 + ((d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / zc) * F, h / 2 - ((d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / zc) * F, zc]; };
 }
 
+// each seal, drawn once into a small image and then shown in the room as a card beside its pin
+const IMG = 112;
+function sealImage(key, make, colour) {
+  sp.imgs = sp.imgs || new Map();
+  if (sp.imgs.has(key)) return sp.imgs.get(key);
+  if ((sp.budget = (sp.budget || 0) - 1) < 0) return null; // a few new ones per frame, so the room opens at once
+  const c = document.createElement("canvas"); c.width = c.height = IMG;
+  const { print, sig } = make();
+  drawPrintOn(c.getContext("2d"), IMG, IMG, print, 1, 1, sig, colour);
+  sp.imgs.set(key, c);
+  return c;
+}
+const cardSize = (zc, h) => Math.max(18, Math.min(64, (h * 0.36) / zc));
+function card(g, top, zc, img, code, style, h, always = false) {
+  const s = cardSize(zc, h);
+  if (img) g.drawImage(img, top[0] - s / 2, top[1] - s - 6, s, s);
+  if (!always && s < 40) return; // far-off cards keep their ID until you come closer, or tap them
+  g.fillStyle = style; g.textAlign = "center"; g.textBaseline = "bottom";
+  g.fillText(code, top[0], top[1] - s - 7);
+}
+
 function pin(g, pr, p, size, style) {
   const gy = groundAt(p.x, p.z), base = pr(p.x, gy, p.z), top = pr(p.x, gy + p.y, p.z);
   g.strokeStyle = style; g.fillStyle = style; g.lineWidth = size > 3 ? 1.4 : 0.8;
@@ -976,6 +999,7 @@ function drawSpace(now) {
   const { g, w, h } = fit($("space"));
   if (!sp.drag) sp.yaw += (now - (sp.last || now)) * 0.00004;
   sp.last = now;
+  sp.budget = 4;
   const pr = cam(w, h), ink = css("--ink"), mute = css("--mute"), red = css("--red"), t = T[lang];
   g.clearRect(0, 0, w, h);
   g.lineWidth = 0.6; g.strokeStyle = "rgba(236,235,230,0.14)";
@@ -998,16 +1022,19 @@ function drawSpace(now) {
   g.font = `400 9px ${MONO}`; g.textBaseline = "middle"; g.textAlign = "left";
   sp.others.map((o, i) => [pr(o.p.x, o.p.y, o.p.z)[2], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => {
     const o = sp.others[i], sel = i === sp.sel, top = pin(g, pr, o.p, sel ? 3.2 : 2.2, sel ? ink : "rgba(236,235,230,0.7)");
-    if (sel) { g.fillStyle = mute; g.fillText(o.code, top[0] + 9, top[1]); }
+    const zc = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z)[2];
+    g.globalAlpha = sel ? 1 : 0.85;
+    card(g, top, zc, sealImage(o.id, () => (o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code)), "--target"), o.code, sel ? ink : mute, h, sel);
+    g.globalAlpha = 1;
   });
   // you: where your own seal sits, and where your disguised seal went when you got away
   g.font = `400 10px ${MONO}`;
   const a = pin(g, pr, sp.meP, 4, red);
-  g.fillStyle = red; g.fillText(`${t.sp.me} · ${state.sig.code}`, a[0] + 11, a[1]);
+  card(g, a, pr(sp.meP.x, sp.meP.y + groundAt(sp.meP.x, sp.meP.z), sp.meP.z)[2] * 0.8, sealImage("__me", () => ({ print: state.print, sig: state.sig }), "--red"), `${t.sp.me} · ${state.sig.code}`, red, h, true);
   if (sp.escP) {
     const b = pin(g, pr, sp.escP, 4, ink);
     g.setLineDash([3, 4]); g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
-    g.fillStyle = ink; g.fillText(t.sp.escaped, b[0] + 11, b[1]);
+    card(g, b, pr(sp.escP.x, sp.escP.y + groundAt(sp.escP.x, sp.escP.z), sp.escP.z)[2] * 0.8, sealImage("__esc", () => ({ print: dis.now.print, sig: dis.now.sig }), "--seal"), `${t.sp.escaped} · ${dis.now.sig.code}`, ink, h, true);
   }
   if (sp.sel >= 0 && sp.others[sp.sel]) {
     const o = sp.others[sp.sel]; o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code);
@@ -1040,7 +1067,7 @@ async function enterSpace() {
     const D = sp.drag; sp.drag = null; if (!D || D.moved) return;
     const [sx, sy, w, h] = pick(e), pr = cam(w, h);
     let best = -1, bd = 24;
-    sp.others.forEach((o, i) => { const p = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z); const d = Math.hypot(p[0] - sx, p[1] - sy); if (d < bd) { bd = d; best = i; } });
+    sp.others.forEach((o, i) => { const p = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z); const s = cardSize(p[2], h); const d = Math.min(Math.hypot(p[0] - sx, p[1] - sy), Math.hypot(p[0] - sx, p[1] - s / 2 - 6 - sy)); if (d < bd) { bd = d; best = i; } });
     sp.sel = best === sp.sel ? -1 : best;
   });
   cv.addEventListener("pointercancel", () => (sp.drag = null));
