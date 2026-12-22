@@ -9,7 +9,7 @@ export function boot() {
 const T = {
   en: {
     sub: "prototype", lang: "日本語", how: "About",
-    lead0: "Every device is given the same number and the same calculations.",
+    lead0: "One calculation, the same on every device,\ndraws out the quirks that belong to yours alone.",
     leadRun: "The same calculations, repeated hundreds of times.\nWhere one slips from the exact answer (●), the seal takes shape.",
     start: "Begin", again: "Again", save: "Save your seal", next: "Try to escape", back: "Your seal", reset: "Reset",
     note: "Computed on this device. Nothing is sent.",
@@ -74,7 +74,7 @@ const T = {
   },
   ja: {
     sub: "試作", lang: "English", how: "作品について",
-    lead0: "すべての端末に、同じ数と同じ計算をさせます。",
+    lead0: "どの端末でも同じはずの計算から、\nあなたの端末だけが持つくせを取り出します。",
     leadRun: "同じ計算を、何百回もくり返しています。\n正確な答えからずれた所(●)が、印になります。",
     start: "はじめる", again: "もう一度", save: "印を保存", next: "逃げてみる", back: "自分の印", reset: "リセット",
     note: "この端末の中で計算しています。何も送信しません。",
