@@ -37,3 +37,4 @@ TODO (manual):
 - Ground: how many seals round alike — a broad swell from everyone plus sharp hills where seals stand. Contours are drawn from that field.
 - Seals with exactly the same numbers share one place and show a count (×n).
 - Each seal stores its slip directions (`d`, 20 × `+`/`-`/`0`) so others see the same pattern its owner saw. Seals shared before this get `d` filled in the next time the same device shares.
+- The room grows against its cards as seals increase (scale √(places/12), up to 2.6×): cards get smaller in the overview and you zoom in to read them. Seals with the same mean but a different pattern are ordered by which functions slip, so only truly identical seals share a place.

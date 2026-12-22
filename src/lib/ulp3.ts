@@ -958,8 +958,10 @@ async function fetchOthers() {
 //   left → right: how exact the browser's calculations (CPU) stay, from the one that slips earliest to the most exact
 //   front → back: the same for the graphics chip (GPU)
 //   height of the card: how fast the device computes
-const exactCPU = (v) => v.slice(0, 12).reduce((s, x) => s + x, 0) / 12;
-const exactGPU = (v) => v.slice(12, 20).reduce((s, x) => s + x, 0) / 8;
+// mean exactness first; devices with the same mean but a different pattern are told apart by which functions slip, not stacked
+const exactness = (v, a, b) => v.slice(a, b).reduce((s, x, i) => s + x / (b - a) + 1e-7 * x * (i + 1), 0);
+const exactCPU = (v) => exactness(v, 0, 12);
+const exactGPU = (v) => exactness(v, 12, 20);
 // share of the map below this score (ties count half): equal seals share one place
 const rankIn = (list, x) => { let lo = 0, eq = 0; for (const y of list) { if (Math.abs(y - x) < 1e-9) eq++; else if (y < x) lo++; } return (lo + 0.5 * eq) / Math.max(1, list.length) || 0.5; };
 let placeV = (v) => ({ x: 0, z: 0, y: 0.16 + 0.34 * v[20] });
@@ -968,6 +970,7 @@ function layout() {
   // seals with exactly the same numbers stand on one spot: the first carries the count, the others hide behind it
   const groups = new Map();
   sp.others.forEach((o) => { const k = o.v.join(","); const g = groups.get(k); if (g) { g.count++; o.dup = true; } else { groups.set(k, o); o.count = 1; o.dup = false; } });
+  sp.spots = groups.size + (sp.me ? 1 : 0);
   const pop = [...sp.others.map((o) => o.v), ...(sp.me ? [sp.me.v] : [])], C = pop.map(exactCPU), Gs = pop.map(exactGPU);
   placeV = (v) => ({ x: -1.1 + 2.2 * rankIn(C, exactCPU(v)), z: -1.1 + 2.2 * rankIn(Gs, exactGPU(v)), y: 0.16 + 0.34 * v[20] });
   sp.others.forEach((o) => { const q = placeV(o.v); o.t = q; if (!o.p) o.p = { ...q, y: 0 }; });
@@ -1038,7 +1041,9 @@ function sealImage(key, make, colour) {
   sp.imgs.set(key, c);
   return c;
 }
-const cardSize = (zc, h) => Math.max(18, Math.min(64, (h * 0.36) / zc));
+// the more separate places there are, the larger the room is against its cards: seals stay apart, and you zoom in to read them
+const roomScale = () => Math.max(1, Math.min(2.6, Math.sqrt((sp.spots || 1) / 12)));
+const cardSize = (zc, h) => Math.max(14, Math.min(64, (h * 0.36) / (zc * roomScale())));
 function card(g, top, zc, img, code, style, h, always = false) {
   const s = cardSize(zc, h);
   if (img) g.drawImage(img, top[0] - s / 2, top[1] - s - 6, s, s);
@@ -1189,7 +1194,7 @@ async function enterSpace() {
 }
 
 // nearer or further: from the whole room down to a handful of seals
-const zoomTo = (d) => { sp.dist = Math.max(1.2, Math.min(6, d)); };
+const zoomTo = (d) => { sp.dist = Math.max(1.2 / roomScale(), Math.min(6, d)); };
 
 // drag to turn the room; pinch, scroll or the buttons to zoom; tap a seal to look at it
 (function spaceInput() {
