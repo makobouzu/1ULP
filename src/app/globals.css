@@ -209,3 +209,12 @@ header h1 .one{margin-left:-.05em;margin-right:.2em}
 .agree input:checked+.box::after{content:"";width:10px;height:10px;background:var(--red)}
 .agree input:focus-visible+.box{outline:2px solid var(--red);outline-offset:2px}
 #conYes:disabled{opacity:.35;cursor:default}
+.selside{display:none}
+@media (min-width:820px){
+.app.sideopen .stage[data-phase=space]{grid-template-columns:minmax(0,1fr) minmax(280px,36%)}
+.app.sideopen .stage[data-phase=space] .read{grid-column:1/-1}
+.app.sideopen .selside{display:flex;grid-column:2;grid-row:1;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0;border-left:1px solid var(--line);cursor:pointer}
+.selside canvas{width:min(100%,58vh);aspect-ratio:1;height:auto}
+.selcode{margin:0;text-align:center;font-size:15px;line-height:1.4}
+.selcode.mine{color:var(--red)}
+}

@@ -3,6 +3,7 @@
 let booted = false;
 
 // On wide screens, multi-line texts break only at the end of a sentence (。 or .); the extra breaks are for phones.
+const WIDE_MAP = typeof matchMedia === "function" ? matchMedia("(min-width: 820px)") : { matches: false };
 const WIDE = typeof matchMedia === "function" ? matchMedia("(min-width: 760px)") : null;
 const BROKEN = ".lead, #escBody p, #conBody p, .thow";
 function tidyBreaks(el) {
@@ -1098,18 +1099,29 @@ function drawSpace(now) {
 }
 // a seal you tapped: shown large over the room, in full detail; tap again to go back
 function drawSel(g, w, mute) {
-  const open = sp.sel >= 0 && !!sp.others[sp.sel];
-  $("selClose").hidden = !open; $("zoom").hidden = open;
-  document.querySelector(".app").classList.toggle("selopen", open);
-  if (!open) return;
+  const open = sp.sel >= 0 && !!sp.others[sp.sel], wide = WIDE_MAP.matches, app = document.querySelector(".app");
+  $("zoom").hidden = open && !wide;
+  app.classList.toggle("selopen", open && !wide); // phone: the seal fills the room, the rest steps aside
+  app.classList.toggle("sideopen", open && wide); // PC: the seal sits beside the map
+  if (!open) { $("selCv").dataset.id = ""; return; }
   const h = g.canvas.height / Math.min(2, devicePixelRatio || 1);
   const o = sp.others[sp.sel]; o.pp = o.pp || printOfV(o.v, o.h1, o.h2, o.code);
+  if (!o.big) { const d = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas"), Z = 720; c.width = c.height = Z * d; const cg = c.getContext("2d"); cg.scale(d, d); drawPrintOn(cg, Z, Z, o.pp.print, 1, 1, o.pp.sig, o.mine ? "--red" : "--seal"); o.big = c; }
+  if (wide) {
+    const cv = $("selCv");
+    if (cv.dataset.id !== String(o.id)) {
+      cv.dataset.id = String(o.id); cv.width = o.big.width; cv.height = o.big.height;
+      cv.getContext("2d").drawImage(o.big, 0, 0);
+      $("selCode").innerHTML = o.mine ? `<span class="me">${T[lang].sp.me}</span><br>${o.code}` : o.code;
+      $("selCode").classList.toggle("mine", !!o.mine);
+    }
+    return;
+  }
   const k = Math.min(1, (performance.now() - (sp.selAt || 0)) / 220), e = 1 - (1 - k) ** 3;
   g.fillStyle = `rgba(13,17,23,${0.93 * e})`; g.fillRect(0, 0, w, h);
   const S = Math.min(w * 0.86, h * 0.78) * (0.85 + 0.15 * e), x0 = (w - S) / 2, y0 = (h - S) / 2 - 10;
   g.globalAlpha = e;
   // drawn once into its own canvas (the seal painter clears its square), then placed over the dimmed room
-  if (!o.big) { const d = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas"), Z = 720; c.width = c.height = Z * d; const cg = c.getContext("2d"); cg.scale(d, d); drawPrintOn(cg, Z, Z, o.pp.print, 1, 1, o.pp.sig, o.mine ? "--red" : "--seal"); o.big = c; }
   g.drawImage(o.big, x0, y0, S, S);
   g.fillStyle = o.mine ? css("--red") : css("--ink"); g.font = `500 14px ${MONO}`; g.textAlign = "center"; g.textBaseline = "top";
   if (o.mine) { g.fillText(T[lang].sp.me, w / 2, y0 + S + 6); g.fillText(o.code, w / 2, y0 + S + 26); }
@@ -1166,20 +1178,22 @@ const zoomTo = (d) => { sp.dist = Math.max(1.2, Math.min(6, d)); };
     touches.delete(e.pointerId);
     if (sp.pinch) { if (touches.size < 2) sp.pinch = null; sp.drag = null; return; }
     const D = sp.drag; sp.drag = null; if (!D || D.moved) return;
-    if (sp.sel >= 0) { sp.sel = -1; return; } // a tap anywhere, or the ×, closes the large view
+    if (sp.sel >= 0 && !WIDE_MAP.matches) { sp.sel = -1; return; } // phone: a tap anywhere closes the large view
     const [sx, sy, w, h] = pick(e), pr = cam(w, h);
     let best = -1, bd = 24;
     sp.others.forEach((o, i) => { const p = pr(o.p.x, o.p.y + groundAt(o.p.x, o.p.z), o.p.z); const s = cardSize(p[2], h); const d = Math.min(Math.hypot(p[0] - sx, p[1] - sy), Math.hypot(p[0] - sx, p[1] - s / 2 - 6 - sy)); if (d < bd) { bd = d; best = i; } });
-    sp.sel = best; if (best >= 0) sp.selAt = performance.now();
+    sp.sel = best; if (best >= 0) sp.selAt = performance.now(); // PC: another seal swaps the side view, empty space closes it
   });
   cv.addEventListener("pointercancel", (e) => { touches.delete(e.pointerId); sp.drag = null; sp.pinch = null; });
   $("zin").addEventListener("click", () => zoomTo(sp.dist / 1.3));
-  $("selClose").addEventListener("click", () => { sp.sel = -1; $("selClose").hidden = true; $("zoom").hidden = false; });
+  // phone: while a seal is open, a touch anywhere on the page closes it
+  document.addEventListener("pointerdown", (e) => { if (sp.sel >= 0 && !WIDE_MAP.matches && state.phase === "space" && !$("space").contains(e.target)) { sp.sel = -1; e.preventDefault(); } }, true);
+  $("selSide").addEventListener("click", () => { sp.sel = -1; });
   $("zout").addEventListener("click", () => zoomTo(sp.dist * 1.3));
 })();
 
 function leaveSpace() {
-  sp.sel = -1; $("selClose").hidden = true; document.querySelector(".app").classList.remove("selopen");
+  sp.sel = -1; document.querySelector(".app").classList.remove("selopen", "sideopen");
   state.phase = sp.from || "idle";
   paint();
   if (state.phase === "chase") compute();
