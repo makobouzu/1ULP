@@ -1196,7 +1196,7 @@ function paint() {
   $("unshare").hidden = ph !== "space" || !sp.mine;
   $("mapBtn").textContent = t.sp.map;
   $("mapBtn").hidden = ph === "space";
-  $("mapGo").hidden = ph !== "idle" && ph !== "made";
+  $("mapGo").hidden = true; // the map button in the header is enough
   $("mapGo").textContent = t.sp.see;
   $("unshare").textContent = t.sp.unshare;
   $("save").hidden = !state.seqs || (ph !== "made" && ph !== "chase" && ph !== "space");
