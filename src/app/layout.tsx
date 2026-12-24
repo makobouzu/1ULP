@@ -34,7 +34,11 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} ${display.variable}`}>
+    <html lang="en" translate="no" className={`notranslate ${sans.variable} ${mono.variable} ${display.variable}`}>
+      {/* the work has its own English / Japanese switch; a browser translator rewrites text behind React and breaks the page */}
+      <head>
+        <meta name="google" content="notranslate" />
+      </head>
       <body>{children}</body>
     </html>
   );
