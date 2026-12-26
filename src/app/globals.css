@@ -218,3 +218,7 @@ header h1 .one{margin-left:-.05em;margin-right:.2em}
 .selcode{margin:0;text-align:center;font-size:15px;line-height:1.4}
 .selcode.mine{color:var(--red)}
 }
+/* the narrowest phones: the logo, the map button and the menu fit side by side */
+@media (max-width:359px){header h1{font-size:24px}header nav{flex:none}header nav .lnk{padding:8px 4px;font-size:12px}.mapchip{padding:0 8px;margin-right:4px;letter-spacing:.04em}}
+/* Japanese dial captions: two lines inside the frame instead of running over it */
+@media (max-width:479px){:lang(ja) .dd{white-space:normal;word-break:auto-phrase;text-wrap:balance;min-height:26px;padding:0 4px}}
